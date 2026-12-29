@@ -1,8 +1,9 @@
 rules_version = '2';
 // 🔐 قواعد داش بورد الخلاطات. الصقها كلها في: Firebase Console ← Firestore Database ← Rules ← Publish
-// • أول حساب يتسجل بيبقى الأدمن (مستند meta/app بيتكتب مرة واحدة ومحدش يقدر يغيّره بعدها).
+// • أول حساب يتسجل بيبقى صاحب التطبيق (meta/app بيتكتب مرة واحدة ومحدش يقدر يغيّره بعدها).
 // • أي حساب بعده بيستنى موافقة الأدمن، وقبلها مش بيشوف أي حاجة.
-// • الموظف: الخلاطات والمشتريات بس. سعر الشراء والسيولة والمساهمين للأدمن بس.
+// • كل موظف ليه صلاحيات (perms) في مستنده: 0 لأ، 1 يشوف، 2 يعدّل. والسيرفر هنا هو اللي بيمنع، مش المتصفح.
+// • بيانات العميل وأسعار البيع وأسعار القطع وسعر الشراء كل واحدة في مكان لوحدها، فاللي مالوش صلاحية عليها مش بتوصله خالص.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -14,6 +15,13 @@ service cloud.firestore {
         && me().status == 'active';
     }
     function admin() { return active() && me().role == 'admin'; }
+    function owner() { return get(/databases/$(database)/documents/meta/app).data.admin; }
+    // الموظف اللي لسه ما اتحددتش صلاحياته بياخد صلاحيات «موظف عادي»
+    function perms() {
+      return me().get('perms', {'mixers': 2, 'sales': 1, 'cust': 1, 'prices': 2, 'orders': 1, 'ship': 1, 'market': 1, 'buys': 2, 'expenses': 2, 'buyPrices': 1});
+    }
+    function can(k, n) { return active() && (me().role == 'admin' || perms().get(k, 0) >= n); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
     // ── الحسابات ──
     match /meta/app {
@@ -41,57 +49,106 @@ service cloud.firestore {
           // أي حد بعده: موظف مستني موافقة
           || (request.resource.data.role == 'staff' && request.resource.data.status == 'pending')
         );
-      // الأدمن بيوافق أو يوقف غيره بس (مش نفسه، عشان ما يقفلش على روحه)
-      allow update: if admin() && uid != request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['active', 'blocked'];
+      // الأدمن بيحدد حالة الموظف وصلاحياته (مش نفسه، ولا صاحب التطبيق).
+      // صاحب التطبيق بس اللي يرقّي لأدمن أو يغيّر حاجة في حساب أدمن
+      allow update: if admin() && uid != request.auth.uid && uid != owner()
+        && changed().hasOnly(['status', 'perms', 'role'])
+        && request.resource.data.status in ['active', 'blocked']
+        && request.resource.data.role in ['staff', 'admin']
+        && (request.auth.uid == owner() || (resource.data.role == 'staff' && request.resource.data.role == 'staff'));
     }
 
-    // ── الخلاطات ──
+    // ── الخلاطات (من غير بيانات العميل ولا أي سعر) ──
     match /mixers/{id} {
-      allow read: if active();
-      allow create: if admin()
-        || (active() && request.resource.data.group == 'avail' && request.resource.data.collectedAt == null);
-      // الموظف بيغيّر المتاح والمحجوز بس، ومايقدرش يسجّل تحصيل ولا يلمس اللي اتباع
-      allow update: if admin()
-        || (active()
-          && resource.data.group in ['avail', 'reserved']
-          && request.resource.data.group in ['avail', 'reserved', 'sold']
-          && request.resource.data.collectedAt == null);
-      allow delete: if admin();
+      allow read: if can('mixers', 1) && (can('sales', 1) || resource.data.sold == false);
+      allow create: if can('mixers', 2)
+        && request.resource.data.group == 'avail' && request.resource.data.sold == false && request.resource.data.collectedAt == null;
+      // كل خانة بصلاحيتها
+      allow update: if admin() || (can('mixers', 1)
+        && request.resource.data.sold == (request.resource.data.group == 'sold')
+        && (!changed().hasAny(['no', 'name', 'desc', 'faults', 'comps', 'thumb', 'mainPhoto', 'at', 'by'])
+          || (can('mixers', 2) && resource.data.sold == false)
+          || (can('orders', 1) && changed().hasAny(['closed'])))
+        && (!changed().hasAny(['stage']) || can('mixers', 2) || can('orders', 1) || can('del', 1))
+        && (!changed().hasAny(['group', 'sold', 'order', 'qp', 'soldAt', 'closed'])
+          || (can('orders', 1) && request.resource.data.group != 'scrap' && (resource.data.sold == false || can('cash', 2)))
+          || (can('del', 1) && request.resource.data.group == 'scrap' && resource.data.sold == false))
+        && (!changed().hasAny(['scrapAt']) || can('del', 1))
+        && (!changed().hasAny(['collectedAt']) || can('cash', 2))
+        && (!changed().hasAny(['mp']) || can('market', 1)));
+      allow delete: if can('del', 1);
+    }
+    match /customers/{id} {
+      allow read: if can('cust', 1);
+      allow create, update: if can('orders', 1);
+      allow delete: if can('del', 1);
+    }
+    match /prices/{id} {
+      allow read: if can('prices', 1);
+      allow create: if can('prices', 2) || can('orders', 1) || can('market', 1);
+      allow update: if (!changed().hasAny(['price']) || can('prices', 2))
+        && (!changed().hasAny(['oPrice', 'deposit', 'depositAt', 'closed']) || can('orders', 1))
+        && (!changed().hasAny(['shipCost']) || can('orders', 1) || can('cash', 2))
+        && (!changed().hasAny(['mpPrice', 'mpBase']) || can('market', 1))
+        && active();
+      allow delete: if can('del', 1);
+    }
+    match /costs/{id} {
+      allow read: if can('costs', 1);
+      allow create, update: if can('costs', 2);
+      allow delete: if can('costs', 2) || can('del', 1);
     }
 
-    // ── المشتريات والمصروفات ──
+    // ── المشتريات والمصروفات (من غير السعر) ──
     match /purchases/{id} {
-      allow read: if active();
-      allow create: if active() && request.resource.data.price is number && request.resource.data.price >= 0;
-      allow update: if admin()
-        || (active() && resource.data.status == 'needed'
-          && request.resource.data.price is number && request.resource.data.price >= 0);
-      allow delete: if admin() || (active() && resource.data.status == 'needed');
+      allow read: if can('expenses', 1) || ((can('mixers', 1) || can('buys', 1)) && resource.data.type == 'part');
+      allow create: if (request.resource.data.type == 'expense' && can('expenses', 2))
+        || (request.resource.data.type == 'part' && can('buys', 2))
+        || (request.resource.data.type == 'part' && request.resource.data.status == 'needed' && can('mixers', 2));
+      allow update: if can('del', 1)
+        || (resource.data.status == 'needed' && request.resource.data.type == 'part'
+          && (can('buys', 2) || (can('mixers', 2) && request.resource.data.status == 'needed')));
+      allow delete: if can('del', 1)
+        || (resource.data.status == 'needed' && (can('buys', 2) || can('mixers', 2)));
+    }
+    match /buyPrices/{id} {
+      allow read: if can('buyPrices', 1);
+      allow create: if can('buyPrices', 1) && (can('buys', 2) || can('mixers', 2) || can('expenses', 2))
+        && request.resource.data.price is number && request.resource.data.price >= 0;
+      // السعر بعد الشراء بيتقفل، إلا للي معاه صلاحية المسح والتعديل
+      allow update: if can('buyPrices', 1) && request.resource.data.price is number && request.resource.data.price >= 0
+        && (can('del', 1)
+          || ((can('buys', 2) || can('mixers', 2)) && get(/databases/$(database)/documents/purchases/$(id)).data.status == 'needed'));
+      allow delete: if can('del', 1)
+        || ((can('buys', 2) || can('mixers', 2)) && get(/databases/$(database)/documents/purchases/$(id)).data.status == 'needed');
     }
 
-    // ── القوايم المنسدلة: أي حد شغال يضيف، والتعديل والمسح للأدمن ──
+    // ── القوايم المنسدلة ──
     match /catalog/{id} {
       allow read: if active();
-      allow create: if admin() || (active() && request.resource.data.hidden == false);
-      allow update: if admin();
-      allow delete: if admin();
+      allow create: if can('lists', 1)
+        || ((can('buys', 2) || can('mixers', 2) || can('expenses', 2)) && request.resource.data.hidden == false);
+      allow update, delete: if can('lists', 1);
     }
 
     // ── صور الخلاطات (متصغّرة ومتخزنة نص) ──
     match /photos/{id} {
-      allow read: if active();
-      allow create: if active()
+      allow read: if can('mixers', 1);
+      allow create: if can('mixers', 2)
         && request.resource.data.keys().hasOnly(['mixerId', 'data', 'at', 'by'])
         && request.resource.data.data is string
         && request.resource.data.data.size() <= 700000;
-      allow delete: if active();
+      allow delete: if can('mixers', 2) || can('del', 1);
     }
 
-    // ── الفلوس: للأدمن بس ──
-    match /costs/{id}   { allow read, write: if admin(); }   // سعر شراء كل خلاط
-    match /moves/{id}   { allow read, write: if admin(); }   // رأس المال والسحوبات
-    match /finance/{id} { allow read, write: if admin(); }   // المساهمين ونسبهم
+    // ── السيولة والمساهمين ──
+    match /moves/{id} {
+      allow read: if can('cash', 1) || can('people', 1);
+      allow write: if can('cash', 2);
+    }
+    match /finance/{id} {
+      allow read: if can('cash', 1) || can('people', 1);
+      allow write: if can('people', 2);
+    }
   }
 }

@@ -41,12 +41,14 @@ async function auth(env, req) {
   if (!key) throw new Err('الجلسة انتهت، سجّل دخول تاني', 401);
   const k = await crypto.subtle.importKey('jwk', key, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, b64(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) throw new Err('سجّل دخول الأول', 401);
-  if ((okUsers.get(c.sub) || 0) > Date.now()) return c.sub;
+  const hit = okUsers.get(c.sub); if (hit && hit.exp > Date.now()) return hit;
   // موافقة الأدمن: بنقراها من Firestore بصلاحية المستخدم نفسه
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(P)}/databases/(default)/documents/users/${encodeURIComponent(c.sub)}`, { headers: { Authorization: 'Bearer ' + t } });
   const u = r.ok ? await r.json() : null;
   if (!u || !u.fields || !u.fields.status || u.fields.status.stringValue !== 'active') throw new Err('الحساب ده مستني موافقة الأدمن', 403);
-  okUsers.set(c.sub, Date.now() + 12e4); return c.sub;
+  // نفس أرقام الصلاحيات في التطبيق. الموظف اللي لسه ما اتحددتش صلاحياته مسموح له بالشحن زي الافتراضي
+  const adm = u.fields.role && u.fields.role.stringValue === 'admin', p2 = u.fields.perms && u.fields.perms.mapValue && u.fields.perms.mapValue.fields, lv = k => adm ? 9 : u.fields.perms ? Number(((p2 || {})[k] || {}).integerValue || 0) : 1;
+  const me = { uid:c.sub, exp:Date.now() + 6e4, orders:lv('orders') >= 1, ship:lv('ship') >= 1 }; okUsers.set(c.sub, me); return me;
 }
 
 // ──────── QP ────────
@@ -187,7 +189,8 @@ export default {
     }
     if (req.method !== 'POST' || !path.startsWith('/api/')) return json({ error: 'مش موجود' }, 404);
     try {
-      const uid = await auth(env, req), b = await req.json().catch(() => ({})) || {};
+      const me = await auth(env, req), uid = me.uid, b = await req.json().catch(() => ({})) || {};
+      if (!me.ship && path !== '/api/status' && !(path === '/api/cities' && me.orders)) throw new Err('الشحن مش من صلاحيات حسابك. كلّم الأدمن.', 403);
       switch (path.slice(5)) {
         case 'status': return json({ ok: ready(env) });
         case 'cities': { const p = prices(env); return json({ list: (await cities(env)).map(n => ({ n, p: p[norm(n)] || null })), extraKg: Number(env.EXTRA_KG) || 0 }); }
