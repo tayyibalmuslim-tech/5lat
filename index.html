@@ -69,7 +69,7 @@ section>h3{margin-bottom:10px}
 
 /* ── الزراير ── */
 .btn{border:1px solid var(--steel-3);background:var(--paper);border-radius:8px;min-height:44px;padding:0 16px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:hover{border-color:var(--ink-3)}
+.btn:hover{border-color:var(--ink-3)} a.btn{text-decoration:none;color:inherit} a.btn.main{color:#fff}
 .btn.main{background:var(--petrol);border-color:var(--petrol);color:#fff} .btn.main:hover{background:var(--petrol-2)}
 .btn.bad{color:var(--bad);border-color:#e3b4b0}
 .btn.sm{min-height:38px;padding:0 12px;font-size:14px}
@@ -408,6 +408,7 @@ function alerts() {
   l.filter(m => m.stage === 'ship' && m.qp && m.qp.st >= 4).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> عند QP: ${QPST[m.qp.st]}<br><span class="small muted">كلّم ${esc(m.order.name)} على <span class="ltr">${esc(m.order.phone)}</span></span>` }));
   l.filter(m => m.stage === 'prep' && Date.now() - m.order.at > 2 * day).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> محجوز من ${dshow(m.order.at)} ولسه ما خرجش` }));
   l.filter(m => m.stage === 'repair' && (m.faults || []).length && m.faults.every(f => f.done)).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> عيوبه خلصت، حوّله لـ«تم الإصلاح»` }));
+  l.filter(m => mpStale(m) && canPh(m)).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> ${mpWhy(m)}، شيل إعلانه من ماركت بليس` }));
   const nd = needed(); if (nd.length) A.push({ act:'tab', id:'buys', h:`<b>${nd.length === 1 ? 'قطعة ناقصة' : nd.length === 2 ? 'قطعتين ناقصين' : nd.length + (nd.length < 11 ? ' قطع ناقصة' : ' قطعة ناقصة')}</b> محتاج تشتريها`, n:cash(nd.reduce((a, p) => a + p.price * p.qty, 0)) });
   return A;
 }
@@ -546,7 +547,7 @@ function drawMixer() {
   const m = S.mixers[openMixer], box = $('#mx'); if (!m) { box.closest('dialog').close(); return; }
   const o = m.order, own = costOf(m.id) + partsOf(m.id), b = (a, t, c = '') => `<button type="button" class="btn ${c}" data-act="${a}" data-id="${m.id}">${t}</button>`, live = m.group === 'avail' || m.group === 'reserved', A = [], parts = Object.values(S.purchases).filter(p => p.mixerId === m.id && p.type === 'part');
   if (m.stage === 'repair') A.push(b('ready', 'تم الإصلاح', 'main'), b('reserve', 'احجزه لعميل'));
-  if (m.stage === 'ready') A.push(b('reserve', 'احجزه لعميل', 'main'), b('unready', 'رجّعه تحت الإصلاح'));
+  if (m.stage === 'ready') A.push(b('reserve', 'احجزه لعميل', 'main'), ...(m.mp ? [] : [b('market', 'انشر على ماركت بليس')]), b('unready', 'رجّعه تحت الإصلاح'));
   if (m.stage === 'prep') A.push(o.via === 'qp' ? b('ship', 'سجّل الشحنة عند QP', 'main') : b('go', 'خرج للتوصيل', 'main'), b('reserve', 'عدّل الطلب'), b('cancel', 'إلغي الحجز', 'bad'));
   if (m.stage === 'ship') { A.push(b('delivered', 'اتسلّم للعميل', 'main'), b('return', 'مرتجع', 'bad')); if (m.qp && m.qp.serial) A.push(b('waybill', 'البوليصة PDF'), b('trackOne', 'حدّث الحالة'), ...(m.qp.st === 1 ? [b('unship', 'إلغي الشحنة', 'bad')] : [])); else A.push(b('unship', 'رجّعه لـ«بيتجهز»')); }
   if (m.group === 'sold' && isAdmin()) { if (!m.collectedAt) A.push(b('collect', 'الفلوس وصلت', 'main')); A.push(b('return', 'رجع بعد التسليم', 'bad')); }
@@ -554,6 +555,7 @@ function drawMixer() {
   box.innerHTML = `<div class="head-jug">${thumb(m)}<div>${tag(m.stage)}${m.price && !o ? `<div class="num" style="font-size:22px">${cash(m.price)}</div>` : ''}${m.desc ? `<p class="small">${esc(m.desc)}</p>` : ''}</div></div>
     ${m.stage === 'ship' && m.qp && m.qp.st >= 4 ? `<div class="warn bad">QP بتقول: ${QPST[m.qp.st]}. كلّم العميل، ولو الخلاط رجعلك فعلاً اضغط «مرتجع».</div>` : ''}${m.stage === 'prep' && (m.faults || []).some(f => !f.done) ? '<div class="warn">محجوز ولسه فيه عيوب ما اتصلحتش.</div>' : ''}
     <div class="acts">${A.join('')}</div>
+    ${mpBlock(m)}
     ${o ? `<div class="blk"><h3>الطلب</h3><div class="kv"><span>العميل</span><span>${esc(o.name)}</span></div><div class="kv"><span>الموبايل</span><span><a class="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.phone2 ? ` <span class="ltr">${esc(o.phone2)}</span>` : ''}</span></div><div class="kv"><span>العنوان</span><span>${esc(o.city)}، ${esc(o.address)}</span></div><div class="kv"><span>المطلوب من العميل</span><span>${cash(o.price)}</span></div>${o.deposit ? `<div class="kv"><span>عربون مدفوع</span><span>${cash(o.deposit)}</span></div><div class="kv"><span>الباقي عند الاستلام</span><span>${cash(o.price - o.deposit)}</span></div>` : ''}<div class="kv"><span>تكلفة الشحن علينا</span><span>${cash(o.shipCost)}</span></div>${m.qp && m.qp.serial ? `<div class="kv"><span>رقم الشحنة عند QP</span><span class="ltr">${esc(m.qp.serial)}</span></div><div class="kv"><span>حالتها</span><span>${QPST[m.qp.st] || 'مستني المندوب'}</span></div>` : ''}${o.notes ? `<div class="kv"><span>ملاحظات</span><span>${esc(o.notes)}</span></div>` : ''}${m.soldAt ? `<div class="kv"><span>اتسلّم</span><span>${dshow(m.soldAt)}</span></div>` : ''}${m.collectedAt ? `<div class="kv"><span>الفلوس وصلت</span><span>${dshow(m.collectedAt)}</span></div>` : ''}</div>` : ''}
     <div class="blk"><h3>حالة الأجزاء${avgOf(m) != null ? ` <span class="muted">المتوسط ${avgOf(m)}%</span>` : ''}</h3>${Object.keys(COMPS).map(k => { const c = (m.comps || {})[k] || {}, l = compParts(m.id, k); return `<div class="cs"><div class="ln"><span>${COMPS[k]}</span>${c.pct == null ? '<span class="muted small">من غير نسبة</span>' : `<span class="mt"><i style="width:${c.pct}%;background:${pcol(c.pct)}"></i></span><span class="n"><span class="ltr">${fmt(c.pct)}%</span></span>`}</div>${c.note ? `<div class="small muted">${esc(c.note)}</div>` : ''}${l.map(p => `<span class="tag ${p.status === 'bought' ? 't-ready' : 't-repair'}">${esc(full(p))}${p.status === 'bought' ? ' اتشترى' : ' ناقص'}</span> `).join('')}</div>`; }).join('')}</div>
     <div class="blk"><h3>عيوب تانية</h3>${(m.faults || []).length ? m.faults.map(f => { const p = faultPart(m.id, f); return `<label class="check"><input type="checkbox" data-fault="${f.id}"${f.done ? ' checked' : ''}${live ? '' : ' disabled'}><span>${esc(f.text)}${p ? ` <span class="tag ${p.status === 'bought' ? 't-ready' : 't-repair'}">${esc(p.name)}${p.status === 'bought' ? ' اتشترى' : ' ناقص'}</span>` : ''}</span></label>`; }).join('') : '<p class="muted">مفيش عيوب متسجلة.</p>'}</div>
@@ -574,6 +576,51 @@ function addPhotos() {
   el.addEventListener('change', async () => { const fs = [...el.files]; el.remove(); if (!fs.length) return; toast('بيجهّز الصور…'); try { const l = []; for (const f of fs) l.push({ ...await shrink(f), id:newId() }); const m = S.mixers[id]; if (!m) return; putPhotos(id, l); if (!m.mainPhoto) upd(m, { thumb:l[0].thumb, mainPhoto:l[0].id }, 'اتضافت صور'); toast('الصور اتضافت'); } catch (x) { toast(x.message, true); } }); el.click();
 }
 const upd = (m, data, t, msg) => save([['update', 'mixers/' + m.id, { ...data, log:logged(m, t) }]], msg);
+
+// ── إعلان ماركت بليس ──
+// فيسبوك مالوش ربط رسمي للنشر هناك، فالتطبيق بيجهّز النص والصور، والنشر نفسه بإيد صاحب الحساب
+const MP_NEW = 'https://www.facebook.com/marketplace/create/item', MP_MAX = 10;
+const mpUrlOk = u => /^https:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me)\/\S+$/i.test(u);
+const mpName = m => /^خلاط(\s|$)/.test(m.name) ? m.name : 'خلاط ' + m.name;
+// النص بيتقري من بره، فمفيهوش سعر شراء ولا تكلفة ولا ملاحظات داخلية ولا أسماء
+function mpText(m) {
+  const parts = [...new Set(Object.values(S.purchases).filter(p => p.type === 'part' && p.status === 'bought' && p.mixerId === m.id).map(full))], cs = Object.keys(COMPS).filter(k => ((m.comps || {})[k] || {}).pct != null);
+  return { title:(mpName(m) + ' مستعمل').slice(0, 100), price:m.price || '', desc:[`${mpName(m)} مستعمل، اتراجع واتنضف وجاهز للاستخدام.`, parts.length ? '\nاتغيّر فيه: ' + parts.join('، ') : '', cs.length ? '\nحالة الأجزاء بتقديرنا:\n' + cs.map(k => `- ${COMPS[k]}: ${m.comps[k].pct}%`).join('\n') : '', `\nرقم الخلاط عندنا: ${m.no}`, 'للاستفسار ابعت رسالة هنا.'].filter(Boolean).join('\n') };
+}
+const mpPhotos = m => Object.values(S.photos).filter(x => x.mixerId === m.id).sort((a, b) => (b.id === m.mainPhoto) - (a.id === m.mainPhoto) || a.at - b.at).slice(0, MP_MAX);
+// الإعلان لازم يتشال أول ما الخلاط ما يبقاش متاح للبيع
+const mpStale = m => !!m.mp && m.stage !== 'ready';
+const mpWhy = m => ({ reserved:'اتحجز', sold:'اتباع', scrap:'اتكهّن' })[m.group] || 'رجع تحت الإصلاح';
+function mpBlock(m) {
+  if (!m.mp) return ''; const x = m.mp, ok = canPh(m);
+  return `<div class="blk"><h3>إعلان ماركت بليس</h3>${mpStale(m) ? `<div class="warn">الخلاط ${mpWhy(m)}. شيل الإعلان من فيسبوك.</div>` : N(x.base) !== N(m.price) ? `<div class="warn">سعر الخلاط اتغيّر من ${cash(x.base)} لـ${cash(m.price)}. راجع سعر الإعلان على فيسبوك.</div>` : ''}<div class="kv"><span>نزل</span><span>${dshow(x.at)}${x.by ? '، ' + esc(x.by) : ''}</span></div><div class="kv"><span>السعر في الإعلان</span><span>${cash(x.price)}</span></div><div class="acts">${mpUrlOk(x.url || '') ? `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">افتح الإعلان</a>` : ''}${ok ? `${mpStale(m) ? '' : `<button type="button" class="btn sm" data-act="market" data-id="${m.id}">عدّل الإعلان</button>`}<button type="button" class="btn sm${mpStale(m) ? ' main' : ''}" data-act="mpOff" data-id="${m.id}">شلت الإعلان</button>` : ''}</div></div>`;
+}
+async function marketForm(m) {
+  const t = mpText(m), x = m.mp, n = mpPhotos(m).length, look = [m.desc, ...Object.keys(COMPS).filter(k => ((m.comps || {})[k] || {}).note).map(k => `${COMPS[k]}: ${m.comps[k].note}`), ...(m.faults || []).map(f => f.text)].filter(Boolean), cp = k => `<button type="button" class="btn sm" data-act="mpCopy" data-id="${k}" style="margin-top:6px">انسخ</button>`;
+  const d = await ask({ title:(x ? 'تعديل إعلان ' : 'انشر ') + esc(mName(m)), ok:x ? 'احفظ' : 'الإعلان نزل، احفظ',
+    body:`<div class="blk" style="margin-top:0"><h3>1. الصور</h3>${n ? `<button type="button" class="btn sm" data-act="mpPics" data-id="${m.id}">${n === 1 ? 'نزّل الصورة' : n === 2 ? 'نزّل الصورتين' : `نزّل ${n} ${n < 11 ? 'صور' : 'صورة'}`}</button>` : '<div class="warn">الخلاط ده من غير صور، وفيسبوك مش بينشر إعلان من غير صورة. ضيفها من الكارت الأول.</div>'}</div>
+      <div class="blk"><h3>2. الكلام</h3>${inp('title', 'العنوان', t.title, 'maxlength="100"')}${cp('title')}${inp('price', 'السعر في الإعلان', x ? x.price : t.price, num)}${cp('price')}<label for="i_mdesc">الوصف</label><textarea id="i_mdesc" name="mdesc" style="min-height:190px" maxlength="2000">${esc(t.desc)}</textarea>${cp('mdesc')}
+      ${look.length ? `<div class="warn">دي ملاحظاتك الداخلية، ومش مكتوبة في الإعلان: ${esc(look.join('، '))}. لو فيها عيب لسه موجود، اكتبه في الوصف عشان المشتري يبقى عارف.</div>` : ''}</div>
+      <div class="blk"><h3>3. النشر</h3><a class="btn main" style="width:100%" href="${MP_NEW}" target="_blank" rel="noopener noreferrer" data-act="mpGo">انسخ الوصف وافتح ماركت بليس</a><p class="hint">اختار الصور، والحالة «مستعمل»، والصق الكلام، وانشر. وبعدها ارجع هنا.</p></div>
+      <div class="blk"><h3>4. بعد ما ينزل</h3>${inp('url', 'لينك الإعلان (اختياري)', x ? x.url : '', 'type="url" dir="ltr" placeholder="https://www.facebook.com/marketplace/item/…"')}</div>`,
+    check(v) { if (badNum(v.price) || !(N(v.price) > 0)) return 'اكتب السعر اللي في الإعلان.'; if (v.url && !mpUrlOk(v.url)) return 'اللينك لازم يكون من فيسبوك ويبدأ بـ https://'; } });
+  const cur = S.mixers[m.id]; if (!d || !cur) return;
+  upd(cur, { mp:{ url:d.url, price:N(d.price), base:N(cur.price), at:x ? x.at : Date.now(), by:x ? x.by : who() } }, x ? 'إعلان ماركت بليس اتعدل' : 'نزل على ماركت بليس', x ? 'اتحفظ' : 'الإعلان اتسجل. هفكّرك تشيله لما الخلاط يتحجز.');
+}
+// النسخ بيحصل في نفس لحظة الضغطة، عشان فتح صفحة فيسبوك ما يلغيهوش
+function copyField(el) {
+  const a = document.activeElement; el.focus({ preventScroll:true }); el.select(); el.setSelectionRange(0, el.value.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  if (ok) { if (a && a !== el) a.focus({ preventScroll:true }); toast('اتنسخ'); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(() => toast('اتنسخ'), () => toast('النسخ مش شغال هنا. الكلام متحدد، انسخه بإيدك.', true)); else toast('النسخ مش شغال هنا. الكلام متحدد، انسخه بإيدك.', true);
+}
+// الأيفون بيحفظ الصور من نافذة المشاركة، والباقي بينزّلها ملفات
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+async function mpPics(m) {
+  const fs = mpPhotos(m).map((x, i) => new File([Uint8Array.from(atob(x.data.split(',')[1]), c => c.charCodeAt(0))], `5lat-${m.no}-${i + 1}.jpg`, { type:'image/jpeg' })); if (!fs.length) return toast('مفيش صور.', true);
+  if (isIOS() && navigator.canShare && navigator.canShare({ files:fs })) { try { await navigator.share({ files:fs }); } catch (e) { if (e.name !== 'AbortError') toast('الصور ما اتحفظتش. جرّب تاني.', true); } return; }
+  for (const f of fs) { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); await new Promise(r => setTimeout(r, 250)); }
+  toast(fs.length > 1 ? 'الصور بتنزل. لو المتصفح سألك عن تنزيل كذا ملف، وافق.' : 'الصورة نزلت');
+}
 
 // ── الحجز ──
 let qpCities = null;
@@ -700,11 +747,14 @@ const ACT = {
   cost:M(async m => { const d = await ask({ title:'سعر شراء ' + esc(mName(m)), body:`${inp('buy', 'اشتريته بكام؟', '', num)}${dateI('date', 'تاريخ الشراء', m.at)}`, check(v) { if (v.buy === '' || badNum(v.buy)) return 'اكتب السعر.'; } }); if (d) save([['set', 'costs/' + m.id, { buy:N(d.buy), at:fromDate(d.date) }]], 'سعر الشراء اتحفظ'); }),
   scrap:M(async m => { const own = costOf(m.id) + partsOf(m.id), d = await ask({ title:'احذف أو كهّن ' + esc(mName(m)), ok:'كمّل', bad:true, body:`${seg('k', [['scrap', 'ما ينفعش يتصلح'], ['del', 'اتسجل بالغلط']], 'scrap')}<p id="sx" style="margin-top:12px"></p>`, live(v, f) { $('#sx', f).innerHTML = v.k === 'scrap' ? `هيتحسب خسارة ${cash(own)} (الشراء والقطع)، ويفضل في السجل.` : 'هيتمسح هو وسعر شرائه، والقطع الناقصة بتاعته. القطع اللي اتشترت هتتحوّل للمخزن.'; } }); if (!d) return;
     if (d.k === 'del' && (m.closed || []).some(x => x.loss || x.kept)) return toast('الخلاط ده عليه مصاريف مرتجع أو عربون متسجل، فمينفعش يتمسح. كهّنه بدل كده.', true);
+    if (d.k === 'del' && m.mp) return toast('الخلاط ده عليه إعلان في ماركت بليس. شيله من فيسبوك، ودوس «شلت الإعلان» الأول.', true);
     let ph = []; if (d.k === 'del') try { ph = await DB.photoIds(m.id); } catch (e) { return toast('محتاج نت عشان صور الخلاط تتمسح معاه.', true); }
     const ps = Object.values(S.purchases).filter(p => p.mixerId === m.id), ops = ps.filter(p => p.status === 'needed').map(p => ['del', 'purchases/' + p.id]);
     if (d.k === 'scrap') return save([...ops, ['update', 'mixers/' + m.id, { group:'scrap', stage:'scrap', scrapAt:Date.now(), log:logged(m, 'اتكهّن') }]], 'اتكهّن');
     save([...ops, ...ps.filter(p => p.status === 'bought').map(p => ['update', 'purchases/' + p.id, { mixerId:null }]), ...ph.map(x => ['del', 'photos/' + x]), ['del', 'mixers/' + m.id], ...(S.costs[m.id] ? [['del', 'costs/' + m.id]] : [])], 'اتمسح'); }),
   photo:photoView, addPh:addPhotos, catalog:catalogForm,
+  market:M(marketForm), mpPics:M(mpPics), mpCopy:(k, b) => copyField(b.closest('form').elements[k]), mpGo:(_, b) => copyField(b.closest('form').elements.mdesc),
+  mpOff:M(async m => { if (await sure('شلت الإعلان', `امسحه من فيسبوك الأول، التطبيق مش بيمسحه من هناك.${m.mp && mpUrlOk(m.mp.url || '') ? ' اللينك هيتشال من هنا كمان.' : ''}`, 'أيوه، اتشال')) upd(S.mixers[m.id], { mp:null }, 'إعلان ماركت بليس اتشال', 'تمام'); }),
   track:() => track(), trackOne:id => track([id]),
   waybill:M(m => { if (busy) return toast('استنى، فيه عملية شغالة'); const w = demo ? null : open('', '_blank'); return doing(async () => { try { const b = await api('waybills', { refs:[m.qp.ref] }, true), u = URL.createObjectURL(new Blob([b], { type:'application/pdf' })); if (w) w.location = u; else { const a = document.createElement('a'); a.href = u; a.download = 'waybill.pdf'; a.click(); } } catch (e) { if (w) w.close(); throw e; } }); }),
   buyNew:t => buyForm(t), buyEdit:id => S.purchases[id] && buyForm(S.purchases[id].type, S.purchases[id]), bought:boughtForm,
