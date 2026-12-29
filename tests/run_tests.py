@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""اختبارات الداش بورد: python3 tests/run_tests.py  (محتاج playwright)
+بتشغّل index.html الحقيقي مع tests/fake_firebase.js، وكل عملية بتعدّي على firestore.rules."""
+import http.server, threading, functools, pathlib, json, sys, re
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(__file__).resolve().parent.parent; SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_port}/'; FAKE = 'window.RULES_TEXT=' + json.dumps((ROOT/'firestore.rules').read_text()) + ';\n' + (ROOT/'tests/fake_firebase.js').read_text()
+bad = []; n = 0
+def ok(name, cond, extra=''):
+    global n; n += 1; print(('✓ ' if cond else '✗ ') + name + ('' if cond else f'   {extra}')); cond or bad.append(name)
+def route(ctx):
+    def h(r):
+        u = r.request.url
+        if u.startswith(URL): return r.fulfill(body="window.FIREBASE_CONFIG={apiKey:'x',projectId:'t'}", content_type='text/javascript') if u.endswith('config.js') else r.continue_()
+        if 'firebase-app-compat' in u: return r.fulfill(body=FAKE, content_type='text/javascript')
+        if 'gstatic.com/firebasejs' in u: return r.fulfill(body='', content_type='text/javascript')
+        if 'qp.test.dev' in u: return qp(r)
+        return r.abort()
+    ctx.route('**/*', h)
+QP = {'st': 1, 'calls': [], 'fail': False}
+def qp(r):
+    a = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}
+    if r.request.method == 'OPTIONS': return r.fulfill(status=200, headers=a)
+    p = r.request.url.split('/api/')[1]; b = json.loads(r.request.post_data or '{}'); QP['calls'].append((p, b, r.request.headers.get('authorization')))
+    if QP['fail']: return r.fulfill(status=502, headers=a, json={'error': 'QP ما ردتش على التسجيل'})
+    o = {'status': {'ok': True}, 'cities': {'list': [{'n': 'القاهرة', 'p': 85}, {'n': 'الإسكندرية', 'p': 100}], 'extraKg': 4}, 'ship': {'ref': b.get('ref'), 'serial': '14801912', 'st': 1, 'cost': 108}, 'stop': {'ok': True}, 'track': {'list': [{'ref': x, 'serial': '14801912', 'st': QP['st'], 'cost': 108} for x in b.get('refs', [])]}}[p]
+    r.fulfill(status=200, headers=a, json=o)
+IDENT = '''() => { const c = calc(), a = c.cash + c.stock + c.loose + c.recv - c.held, b = c.capital - c.drawn + c.profit; return [Math.round(a*100)/100, Math.round(b*100)/100]; }'''
+
+with sync_playwright() as pw:
+    br = pw.chromium.launch(); ctx = br.new_context(viewport={'width': 390, 'height': 844}, locale='ar-EG', timezone_id='Africa/Cairo'); route(ctx); pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and 'ERR_FAILED' not in m.text and 'Failed to load' not in m.text and errs.append(m.text)); pg.set_default_timeout(6000)
+    dlg = lambda: pg.locator('dialog').last
+    def fill(**k):
+        for a, v in k.items(): dlg().locator(f'[name={a}]').fill(str(v))
+    def submit(): dlg().locator('.df button').first.click(); pg.wait_for_timeout(150)
+    act = lambda a, scope='#mx': pg.locator(f'{scope} [data-act={a}]').first.click()
+    seg = lambda t: dlg().locator('.seg span', has_text=t).first.click()
+    tab = lambda t: pg.locator(f'nav [data-id={t}]').click()
+    def close(): 
+        while pg.locator('dialog').count(): pg.locator('dialog').last.locator('[data-x]').first.click(); pg.wait_for_timeout(80)
+    calc = lambda: pg.evaluate('() => { const c = calc(); return {cash:c.cash,profit:c.profit,stock:c.stock,loose:c.loose,recv:c.recv,held:c.held,ppl:Object.fromEntries(Object.values(c.ppl).map(p=>[p.name,Math.round(p.balance*100)/100]))}; }')
+    def ident(where): a, b = pg.evaluate(IDENT); ok(f'الميزان مظبوط: {where}', a == b, (a, b))
+    mix = lambda i: pg.evaluate('n => Object.values(S.mixers).find(m => m.no === n)', i)
+    def join(name, email):
+        pg.wait_for_selector('[data-form=login]'); pg.click('[data-act=gate][data-id=join]'); pg.fill('#i_name', name); pg.fill('#i_email', email); pg.fill('#i_pass', 'password1'); pg.click('[data-form=join] button')
+    def login(email): pg.wait_for_selector('[data-form=login]'); pg.fill('#i_email', email); pg.fill('#i_pass', 'password1'); pg.click('[data-form=login] button')
+    def logout(): pg.click('#accBtn'); act('logout', 'dialog'); pg.wait_for_selector('[data-form=login]')
+
+    print('— الدخول والأدمن'); pg.goto(URL); join('صاحب الورشة', 'a@x.com'); pg.wait_for_selector('body.in')
+    ok('أول حساب بقى أدمن', pg.evaluate('S.me.role') == 'admin'); ok('الأدمن شايف 5 تبويبات', pg.locator('nav button').count() == 5)
+    logout(); join('موظف', 'b@x.com'); pg.wait_for_selector('text=مستني موافقة الأدمن'); ok('تاني حساب مستني موافقة', True)
+    ok('المستني مش بيقرا الخلاطات', pg.evaluate("__read('mixers/z')") == 'permission-denied')
+    ok('المستني مايقدرش يوافق على نفسه', pg.evaluate("__try('update','users/u2',{status:'active'})") == 'permission-denied')
+    ok('محدش يقدر ياخد مكان الأدمن', pg.evaluate("__try('set','meta/app',{admin:'u2',at:1})") == 'permission-denied')
+    pg.click('[data-act=logout]'); login('a@x.com'); pg.wait_for_selector('body.in'); pg.wait_for_selector('text=عايز يدخل التطبيق')
+    pg.click('#accBtn'); act('approve', 'dialog'); pg.wait_for_timeout(200); ok('الأدمن وافق على الموظف', pg.evaluate("S.users.u2.status") == 'active')
+    ok('الأدمن مايقدرش يوقّف نفسه', pg.evaluate("__try('update','users/u1',{status:'blocked'})") == 'permission-denied')
+
+    print('— المساهمين ورأس المال'); tab('people'); act('shares', 'main'); dlg().locator('[data-add]').click(); fill(n_0='علي', p_0='60', n_1='سعيد', p_1='30'); submit(); ok('90% بترفض', 'لازم يبقى 100' in dlg().locator('.err').inner_text())
+    fill(p_1='٤٠'); submit(); ok('الأرقام العربي بتتقبل', pg.evaluate("Object.values(calc().pct).sort().join()") == '40,60')
+    for i, a in ((0, 3000), (1, 2000)): act('move', 'main') if False else pg.locator('main [data-act=move][data-id=cap]').first.click(); dlg().locator('[name=partnerId]').select_option(index=i); fill(amount=a); submit()
+    ok('رأس المال دخل السيولة', calc()['cash'] == 5000, calc())
+
+    print('— الخلاطات والمشتريات التلقائية'); tab('mixers')
+    def new(name, price, buy, part=None, spec='', cost=0):
+        pg.locator('main [data-act=mixerNew]').first.click(); fill(name=name, price=price, buy=buy)
+        if part: fill(ft_0='الماتور محروق', fp_0=part, fs_0=spec, fc_0=cost)
+        submit()
+    new('مولينكس', 900, 250, 'ماتور', '500 وات', 220); new('براون', 1100, 300, 'ماتور', '٥٠٠ وات', 220); new('تورنيدو', 800, 200)
+    ok('خلاط بعيب نزل تحت الإصلاح', mix(1)['stage'] == 'repair'); ok('خلاط من غير عيب نزل جاهز', mix(3)['stage'] == 'ready')
+    pg.locator('.mixers [data-act=mixer]', has_text='مولينكس').click(); ok('الربح المتوقع طارح القطعة الناقصة (900−250−220)', '430' in pg.locator('#mx .kv', has_text='الربح المتوقع').inner_text()); close()
+    tab('buys'); g = pg.locator('[data-group]'); ok('ماتورين من نفس النوع في مجموعة واحدة', g.count() == 1 and 'محتاج 2' in g.inner_text(), g.all_inner_texts()); ok('المجموعة فيها اسم الخلاطين', '#1' in g.inner_text() and '#2' in g.inner_text())
+    ok('القطعة المطلوبة لسه ما اتخصمتش', calc()['cash'] == 5000 - 750, calc())
+    g.locator('[data-act=bought]').first.click(); fill(price=210); submit(); ok('شراء الاتنين مع بعض اتخصم', calc()['cash'] == 4250 - 420, calc()); ok('القايمة فضيت', pg.locator('[data-group]').count() == 0); ident('بعد الشراء')
+    pg.locator('main [data-act=buyNew][data-id=part]').click(); fill(name='سكينة', spec='4 ريش', price=60); dlg().locator('[name=mixerId]').select_option(label='مولينكس #1'); submit(); ok('قطعة من المشتريات ظهرت عيب في الخلاط', 'سكينة' in mix(1)['faults'][-1]['text'])
+    pg.locator('main [data-act=buyNew][data-id=part]').click(); fill(name='جوان', price=10, qty=5); seg('اشتريتها'); submit(); ok('قطعة من غير خلاط راحت المخزن', calc()['loose'] == 50, calc())
+    pg.locator('main [data-act=buyNew][data-id=expense]').click(); fill(price=100, note='كراتين'); submit(); ok('المصروف الحر نزل من الربح', calc()['profit'] == -100, calc()); ident('بعد المصروف')
+    if SHOTS: pg.screenshot(path=SHOTS + '/buys.png', full_page=True)
+    tab('mixers'); pg.locator('.mixers [data-act=mixer]', has_text='مولينكس').click(); pg.locator('#mx [data-fault]').first.click(); pg.wait_for_timeout(100); act('mixerEdit'); ok('تعديل العيوب بيفتح بالقطعة اللي اتشترت', 'القطعة اتشترت' in dlg().inner_text())
+    dlg().locator('.fault').nth(1).locator('[data-rmf]').click(); submit(); ok('شيل العيب شال قطعته من المشتريات', pg.evaluate("needed().length") == 0); ok('علامة «خلص» فضلت بعد التعديل', mix(1)['faults'][0]['done'])
+    act('ready'); pg.wait_for_timeout(150); ok('بقى تم الإصلاح', mix(1)['stage'] == 'ready')
+
+    print('— الحجز والتوصيل والمرتجع'); act('reserve'); fill(name='أحمد', phone='0109312505', address='شارع 9 عمارة 3', price=1000, deposit=200, shipCost=90); dlg().locator('[name=city]').select_option('القاهرة'); submit(); ok('موبايل ناقص رقم بيترفض', '11 رقم' in dlg().locator('.err').inner_text())
+    fill(phone='٠١٠٩٣١٢٥٠٥١'); seg('توصيل بإيدنا'); submit(); m = mix(1); ok('اتحجز وبقى بيتجهز', (m['group'], m['stage']) == ('reserved', 'prep')); ok('الموبايل اتحوّل أرقام عادية', m['order']['phone'] == '01093125051'); c0 = calc(); ok('العربون دخل السيولة', c0['held'] == 200, c0); ident('بعد الحجز')
+    act('go'); act('return'); seg('محتاج شغل'); fill(text='خدش في الجسم', loss=90); seg('فضل معانا'); submit(); m = mix(1); ok('المرتجع بقى متاح وتحت الإصلاح', (m['group'], m['stage'], m['order']) == ('avail', 'repair', None)); c1 = calc(); ok('خسارة الشحن والعربون اتحسبوا', c1['profit'] == -100 - 90 + 200, c1); ident('بعد المرتجع')
+    close(); pg.locator('.mixers [data-act=mixer]', has_text='تورنيدو').click(); act('reserve'); fill(name='منى', phone='01112345678', address='شارع النيل عمارة 7', price=800, shipCost=50); dlg().locator('[name=city]').select_option('الجيزة'); seg('توصيل بإيدنا'); submit(); act('go'); act('delivered'); submit()
+    c = calc(); ok('البيع اتحسب ربح والفلوس مستنية', (c['recv'], c['profit']) == (750, 10 + 800 - 50 - 200), c); ident('بعد التسليم'); act('collect'); fill(shipCost=60); submit(); c = calc(); ok('التحصيل بالشحن الفعلي', (c['recv'], c['profit']) == (0, 550), c); ident('بعد التحصيل'); ok('الربح اتقسم 60/40', c['ppl'] == {'علي': 3330, 'سعيد': 2220}, c['ppl'])
+    act('return'); fill(loss=60); submit(); c = calc(); ok('رجع بعد التحصيل: البيعة اتشالت والشحن خسارة', c['profit'] == 10 - 60, c); ident('بعد مرتجع متحصّل'); close()
+
+    print('— النسب والسحب'); tab('people'); act('shares', 'main'); dlg().locator('[data-rm]').nth(1).click(); fill(p_0=100); submit(); c = calc(); ok('النسب الجديدة ما غيّرتش القديم', c['ppl']['سعيد'] == 2000 - 20, c['ppl']); ok('المساهم اللي خرج وليه رصيد فضل ظاهر', 'خرج' in pg.locator('table').inner_text())
+    pg.locator('main [data-act=move][data-id=draw]').first.click(); fill(amount=99999); ok('تحذير السحب الكبير', dlg().locator('.warn').count() == 2); fill(amount=500); submit(); ident('بعد السحب')
+
+    print('— QP Express'); pg.click('#accBtn'); act('worker', 'dialog'); fill(u='http://qp.test.dev'); submit(); ok('رابط من غير https بيترفض', dlg().locator('.err').inner_text() != ''); fill(u='https://qp.test.dev'); submit(); pg.wait_for_selector('text=QP مربوطة وشغالة')
+    tab('mixers'); pg.locator('.mixers [data-act=mixer]', has_text='براون').click(); act('reserve'); pg.wait_for_selector('dialog option[value="الإسكندرية"]', state='attached'); fill(name='كريم', phone='01212345678', address='سموحة شارع 14 مايو', price=1200, deposit=200, weight=3); dlg().locator('[name=city]').select_option('الإسكندرية'); ok('تكلفة الشحن اتحسبت بالوزن (100 + 2×4)', dlg().locator('[name=shipCost]').input_value() == '108'); submit()
+    QP['fail'] = True; act('ship'); submit(); pg.wait_for_selector('text=QP ما ردتش على التسجيل'); ref1 = QP['calls'][-1][1]['ref']; ok('لو QP وقعت الخلاط بيفضل بيتجهز', mix(2)['stage'] == 'prep'); QP['fail'] = False; act('ship'); submit(); pg.wait_for_selector('#mx >> text=14801912'); s = [x for x in QP['calls'] if x[0] == 'ship'][-1]
+    ok('المحاولة التانية بنفس الرقم (مفيش تكرار)', s[1]['ref'] == ref1); ok('التحصيل = السعر − العربون', s[1]['cod'] == 1000, s); ok('البوليصة مكتوب عليها مجدد', 'مجدد' in s[1]['desc']); ok('الطلب ماشي بتوكن الحساب', s[2] == 'Bearer tok-u1'); ok('بقى بيتشحن', mix(2)['stage'] == 'ship')
+    QP['st'] = 6; act('trackOne'); pg.wait_for_selector('#mx >> text=العميل رفضه'); ok('الرفض بيظهر ومش بيرجّع الخلاط لوحده', mix(2)['stage'] == 'ship'); 
+    if SHOTS: pg.screenshot(path=SHOTS + '/mixer.png')
+    QP['st'] = 3; act('trackOne'); pg.wait_for_function("Object.values(S.mixers).find(m=>m.no===2).stage==='sold'"); ident('بعد تسليم QP'); close()
+
+    print('— صلاحيات الموظف'); sold = mix(2)['id']; av = mix(1)['id']; logout(); login('b@x.com'); pg.wait_for_selector('body.in'); ok('الموظف شايف 3 تبويبات بس', pg.locator('nav button').count() == 3); ok('الموظف مش شايف «الفلوس» في الرئيسية', 'في الإيد' not in pg.locator('main').inner_text())
+    for what in ('costs/' + av, 'moves/x', 'finance/partners', 'users/u1'): ok('الموظف مش بيقرا ' + what.split('/')[0], pg.evaluate('p=>__read(p)', what) == 'permission-denied')
+    t = lambda k, p, d=None: pg.evaluate('([k,p,d])=>__try(k,p,d)', [k, p, d]); D = 'permission-denied'
+    ok('الموظف مايقدرش يسجّل تحصيل', t('update', 'mixers/' + sold, {'collectedAt': 1}) == D); ok('الموظف مايمسحش خلاط', t('del', 'mixers/' + av) == D); ok('الموظف مايخليش نفسه أدمن', t('update', 'users/u2', {'role': 'admin'}) == D)
+    bought = pg.evaluate("Object.values(S.purchases).find(p=>p.status==='bought').id"); ok('الموظف مايعدّلش اللي اتشترى', t('update', 'purchases/' + bought, {'price': 1}) == D and t('del', 'purchases/' + bought) == D); ok('مبلغ بالسالب بيترفض', t('set', 'purchases/zz', {'price': -5, 'status': 'bought'}) == D)
+    tab('mixers'); pg.locator('main [data-act=mixerNew]').click(); ok('الموظف مش بيشوف خانة سعر الشراء', dlg().locator('[name=buy]').count() == 0); fill(name='فيليبس <b>x</b>', price=700, ft_0='سلك مقطوع', fp_0='سلك', fc_0=30); submit(); ok('الموظف سجّل خلاط وقطعته نزلت', pg.evaluate('needed().length') == 1); ok('الاسم متأمّن من HTML', pg.locator('.mixers h3 b').count() == 0)
+    tab('buys'); pg.locator('[data-group] [data-act=bought]').first.click(); submit(); ok('الموظف سجّل شراء قطعة', pg.evaluate('needed().length') == 0); logout()
+    login('a@x.com'); pg.wait_for_selector('body.in'); pg.wait_for_selector('text=من غير سعر شراء'); ok('الأدمن بيتنبّه لسعر الشراء الناقص', True)
+    print('— القفل'); pg.click('#accBtn'); act('lockNow', 'dialog'); pg.wait_for_selector('[data-form=unlock]'); pg.fill('#i_pass', 'wrong'); pg.click('[data-form=unlock] button'); pg.wait_for_selector('text=الباسورد غلط'); ok('باسورد غلط مش بيفتح', not pg.locator('body.in').count()); pg.fill('#i_pass', 'password1'); pg.click('[data-form=unlock] button'); pg.wait_for_selector('body.in'); ok('الباسورد الصح بيفتح', True)
+    pg.evaluate("localStorage.setItem('5lat_active', '1')"); pg.reload(); pg.wait_for_selector('[data-form=unlock]'); ok('بيقفل لوحده بعد مدة', True); pg.fill('#i_pass', 'password1'); pg.click('[data-form=unlock] button'); pg.wait_for_selector('body.in'); pg.wait_for_timeout(200)
+    pg.click('#accBtn'); act('block', 'dialog'); pg.wait_for_timeout(200); logout(); login('b@x.com'); pg.wait_for_selector('text=الحساب ده موقوف'); ok('الموقوف مش بيدخل', True)
+
+    print('— التجربة والشكل'); p2 = br.new_context(viewport={'width': 390, 'height': 844}, locale='ar-EG', timezone_id='Africa/Cairo').new_page(); p2.on('pageerror', lambda e: errs.append(str(e)))
+    p2.route('**/*', lambda r: r.continue_() if r.request.url.startswith(URL) else r.abort()); p2.goto(URL); p2.wait_for_selector('.gcard h1'); p2.goto(URL + '?demo'); p2.wait_for_selector('.shelf'); a, b = p2.evaluate(IDENT); ok('ميزان التجربة مظبوط', a == b, (a, b))
+    for w in (360, 390, 1280):
+        p2.set_viewport_size({'width': w, 'height': 844})
+        for t_ in ('home', 'mixers', 'buys', 'cash', 'people'):
+            p2.locator(f'nav [data-id={t_}]').click(); p2.wait_for_timeout(60); o = p2.evaluate('document.documentElement.scrollWidth - innerWidth'); ok(f'{t_} على {w}: من غير سحب جانبي', o <= 0, o)
+            if SHOTS and w != 360: p2.screenshot(path=f'{SHOTS}/{t_}-{w}.png', full_page=True)
+    ok('مفيش أخطاء في الصفحة', not errs, errs[:4]); br.close()
+print(f'\n{n - len(bad)} من {n} نجحوا'); sys.exit(bool(bad))

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ورشة الخلاطات</title>
+<meta name="description" content="متابعة الخلاطات والمشتريات والسيولة والمساهمين">
+<meta name="theme-color" content="#12414c">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=Vazirmatn:wght@400;500;700&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --steel:#e6ebee; --steel-2:#d3dbe0; --steel-3:#b4c0c7; --paper:#fff; --paper-2:#f4f7f8;
+  --ink:#10262d; --ink-2:#3f565e; --ink-3:#5c717a;
+  --petrol:#12414c; --petrol-2:#0c313a; --petrol-soft:#dcebee;
+  /* لون العصير = حالة الخلاط */
+  --mango:#e39a12; --mango-ink:#855300; --mango-soft:#fdf0d5;
+  --cane:#4c9a34; --cane-ink:#2c6a1a; --cane-soft:#e4f3dd;
+  --karkade:#b8234f; --karkade-ink:#96183d; --karkade-soft:#fbe3ea;
+  --berry:#4b52b0; --berry-ink:#3a4096; --berry-soft:#e6e8f8;
+  --sold:#5f7680; --sold-ink:#3f565e; --sold-soft:#e6ebee;
+  --bad:#b3261e; --bad-soft:#fbe6e4;
+  --head:"Alexandria","Vazirmatn",Tahoma,sans-serif; --body:"Vazirmatn","Segoe UI",Tahoma,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip}
+body{font:400 15px/1.6 var(--body);color:var(--ink);background:var(--steel);min-height:100vh;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:var(--head);font-weight:700;line-height:1.35}
+h2{font-size:19px} h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2b8ca3;outline-offset:2px}
+[hidden]{display:none!important}
+.muted{color:var(--ink-3)} .small{font-size:13px} .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.pos{color:var(--cane-ink)} .neg{color:var(--bad)}
+
+/* ── الهيكل ── */
+#app{display:none}
+body.in #app{display:block}
+.top{position:sticky;top:0;z-index:20;background:var(--petrol);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+.top b{font:700 17px var(--head);flex:1}
+.top button{background:#ffffff1a;border:0;border-radius:8px;min-height:40px;padding:0 14px;color:#fff}
+.net{font-size:13px;color:#ffd98a}
+.demo{background:var(--mango-soft);color:var(--mango-ink);padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+nav{position:fixed;inset-inline:0;bottom:0;z-index:20;background:var(--paper);border-top:1px solid var(--steel-2);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--ink-3);border-top:3px solid transparent;position:relative}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=page]{color:var(--petrol);font-weight:700;border-top-color:var(--petrol)}
+nav .dot{position:absolute;top:6px;inset-inline-start:calc(50% + 8px);background:var(--karkade);color:#fff;border-radius:10px;font-size:11px;min-width:18px;line-height:18px;padding:0 5px;text-align:center}
+main{padding:16px 16px 96px;max-width:1080px;margin:0 auto}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px){
+  #app{padding-inline-start:200px}
+  nav{inset:0 0 0 auto;width:200px;flex-direction:column;border:0;border-inline-end:1px solid var(--steel-2);padding:84px 12px 12px;gap:4px}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;min-height:48px;border:0;border-radius:8px;padding:0 14px;gap:12px;font-size:15px}
+  nav button[aria-current=page]{background:var(--petrol-soft)}
+  nav .dot{position:static;margin-inline-start:auto}
+  main{padding:24px 28px 48px}
+}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{flex:1;min-width:max-content}
+main>section{margin-top:28px} main>.bar+section{margin-top:0}
+section>h3{margin-bottom:10px}
+
+/* ── الزراير ── */
+.btn{border:1px solid var(--steel-3);background:var(--paper);border-radius:8px;min-height:44px;padding:0 16px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--ink-3)}
+.btn.main{background:var(--petrol);border-color:var(--petrol);color:#fff} .btn.main:hover{background:var(--petrol-2)}
+.btn.bad{color:var(--bad);border-color:#e3b4b0}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--petrol);text-decoration:underline;min-height:40px;padding:0 4px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+.chips button{white-space:nowrap;border:1px solid var(--steel-3);background:var(--paper);border-radius:20px;min-height:38px;padding:0 14px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* ── رف الدوارق (العنصر المميز) ── */
+.shelf{background:var(--paper);border-radius:14px 14px 0 0;padding:18px 8px 0;display:grid;grid-template-columns:repeat(5,1fr);border-bottom:8px solid var(--petrol)}
+.shelf button{background:none;border:0;display:flex;flex-direction:column;align-items:center;padding:4px 2px 0;border-radius:10px;min-width:0}
+.shelf button:hover{background:var(--paper-2)}
+.shelf .num{font-size:26px;line-height:1.1}
+.shelf span{font-size:12.5px;color:var(--ink-2);line-height:1.35;min-height:34px;text-align:center}
+.shelf svg{width:min(74px,94%);height:auto;margin-top:2px;display:block}
+.jug-liquid{transition:y .5s ease,height .5s ease}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(min-width:700px){.shelf .num{font-size:34px}.shelf span{font-size:14.5px;min-height:0;margin-bottom:6px}.shelf svg{width:104px}}
+
+/* ── القوايم ── */
+.list{background:var(--paper);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--steel)}
+.row:first-child{border-top:0}
+button.row:hover{background:var(--paper-2)}
+.row>.g{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .n{font-family:var(--head);font-weight:500;white-space:nowrap}
+.row>svg.jug{width:44px;flex:none}
+.tag{display:inline-block;border-radius:5px;padding:1px 8px;font-size:13px;font-weight:500;white-space:nowrap}
+.t-repair{background:var(--mango-soft);color:var(--mango-ink)} .t-ready{background:var(--cane-soft);color:var(--cane-ink)}
+.t-prep{background:var(--karkade-soft);color:var(--karkade-ink)} .t-ship{background:var(--berry-soft);color:var(--berry-ink)}
+.t-sold,.t-scrap{background:var(--sold-soft);color:var(--sold-ink)} .t-bad{background:var(--bad-soft);color:var(--bad)}
+.empty{background:var(--paper);border-radius:12px;padding:28px 18px;text-align:center;color:var(--ink-2)}
+.empty .btn{margin-top:12px}
+.mixers{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+.mixers .row{background:var(--paper);border:0;border-radius:12px;align-items:flex-start}
+.mixers .row h3{font-size:15.5px}
+
+/* ── الفلوس ── */
+.cash{background:var(--petrol);color:#fff;border-radius:14px;padding:18px}
+.cash .num{font-size:34px} .cash .muted{color:#bcd6dc}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--steel-2);border-radius:12px;overflow:hidden;margin-top:10px}
+.split>div{background:var(--paper);padding:12px 14px} .split .num{font-size:19px} .split .small{line-height:1.45}
+.bars{background:var(--paper);border-radius:12px;padding:16px 14px 10px}
+.bars svg{width:100%;max-width:480px;margin:0 auto;height:auto;display:block;stroke:none}
+.bars text{font:500 12px var(--body);fill:var(--ink-2)}
+.tw{overflow-x:auto;background:var(--paper);border-radius:12px}
+table{border-collapse:collapse;width:100%} th,td{padding:10px 14px;text-align:start;white-space:nowrap;border-top:1px solid var(--steel)}
+th{font-weight:500;font-size:13px;color:var(--ink-3);border:0}
+.warn{background:var(--mango-soft);color:var(--mango-ink);border-radius:8px;padding:9px 12px;font-size:14px;margin:8px 0}
+.warn.bad{background:var(--bad-soft);color:var(--bad)}
+
+/* ── النوافذ ── */
+dialog{border:0;padding:0;background:var(--paper);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow:auto;overscroll-behavior:contain}
+@media(min-width:620px){dialog{margin:auto;border-radius:14px}}
+dialog::backdrop{background:#10262d99}
+.dh{position:sticky;top:0;background:var(--paper);z-index:2;display:flex;align-items:center;gap:8px;padding:14px 18px 10px;border-bottom:1px solid var(--steel)}
+.dh h2{flex:1;font-size:18px} .dh button{border:0;background:var(--steel);border-radius:8px;width:40px;height:40px;font-size:20px;line-height:1}
+.db{padding:14px 18px 20px}
+.df{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--steel);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px} .df .main{flex:1}
+label{display:block;font-weight:500;font-size:14px;margin:12px 0 4px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;border:1px solid var(--steel-3);border-radius:8px;background:var(--paper);min-height:46px;padding:9px 12px;font-size:16px}
+textarea{min-height:70px;resize:vertical}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--petrol);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px} .hint{font-size:13px;color:var(--ink-3);margin-top:3px}
+.check{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px;margin:0;min-height:44px}
+.seg{display:flex;gap:6px;flex-wrap:wrap} .seg label{margin:0;flex:1;min-width:max-content}
+.seg input{position:absolute;opacity:0;width:1px!important;height:1px!important}
+.seg span{display:flex;align-items:center;justify-content:center;border:1px solid var(--steel-3);border-radius:8px;min-height:44px;padding:0 12px;font-weight:500}
+.seg input:checked+span{background:var(--petrol);border-color:var(--petrol);color:#fff} .seg input:focus-visible+span{outline:3px solid #2b8ca3;outline-offset:2px}
+.fault{border:1px solid var(--steel-2);border-radius:10px;padding:10px 12px;margin-top:8px}
+.fault .two{margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0} .acts .main{flex:1 1 100%}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-top:1px solid var(--steel)} .kv:first-child{border:0} .kv>:last-child{text-align:end;overflow-wrap:anywhere}
+.blk{margin-top:18px} .blk h3{margin-bottom:4px}
+.head-jug{display:flex;gap:14px;align-items:center} .head-jug svg{width:72px;flex:none}
+.err{color:var(--bad);font-size:14px;min-height:22px;margin-top:8px}
+
+/* ── بوابة الدخول ── */
+#gate{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--petrol)}
+body.in #gate{display:none}
+.gcard{background:var(--paper);border-radius:16px;padding:26px 22px;width:min(400px,100%)}
+.gcard>svg{width:84px;margin:0 auto 6px;display:block} .gcard h1{font-size:21px;text-align:center} .gcard p{text-align:center;color:var(--ink-2);margin-top:4px}
+.gcard .btn{width:100%;margin-top:14px} .gcard .link{display:block;margin:6px auto 0}
+#toasts{position:fixed;inset-inline:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:99;display:grid;gap:8px;justify-items:center;pointer-events:none;border:0;background:none;width:auto;margin:0;padding:0;inset-block-start:auto;overflow:visible}
+.toast{background:var(--ink);color:#fff;border-radius:10px;padding:11px 16px;max-width:460px} .toast.err2{background:var(--bad)}
+</style>
+</head>
+<body>
+<div id="gate"><div class="gcard" id="gcard" aria-live="polite"></div></div>
+<div id="app">
+  <header class="top"><b>ورشة الخلاطات</b><span class="net" id="net" role="status"></span><button type="button" data-act="account" id="accBtn">حسابي</button></header>
+  <div class="demo" id="demoBar" hidden></div>
+  <nav id="nav" aria-label="الأقسام"></nav>
+  <main id="main"></main>
+</div>
+<div id="toasts" popover="manual" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+'use strict';
+// ═══════════════ أدوات ═══════════════
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const latin = v => String(v == null ? '' : v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/٫/g, '.').replace(/[٬,]/g, '');
+const N = v => { const n = Number(latin(v).trim()); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const fmt = n => r2(n || 0).toLocaleString('en-US', { maximumFractionDigits:2 });
+const cash = n => `<span class="ltr">${n < 0 ? '−' : ''}${fmt(Math.abs(r2(n || 0)))}</span> ج`;
+const signed = n => `<span class="n ${n < 0 ? 'neg' : 'pos'}"><span class="ltr">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span> ج</span>`;
+const newId = () => { const a = crypto.getRandomValues(new Uint8Array(9)); return [...a].map(x => (x % 36).toString(36)).join('') + Date.now().toString(36); };
+const pad = n => String(n).padStart(2, '0');
+const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const mkey = t => dkey(t).slice(0, 7);
+const dshow = t => t ? new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day:'numeric', month:'short', year:'numeric' }) : '';
+const mshow = k => new Date(k + '-15T12:00').toLocaleDateString('ar-EG-u-nu-latn', { month:'long', year:'numeric' });
+const fromDate = v => !v || v === dkey(Date.now()) ? Date.now() : new Date(v + 'T12:00').getTime();
+const norm = s => latin(s).trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+const phoneOf = v => latin(v).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '').replace(/^(?=1\d{9}$)/, '0');
+const okPhone = p => /^01[0125]\d{8}$/.test(p);
+const LS = { get(k, d) { try { const v = localStorage.getItem('5lat_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('5lat_' + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem('5lat_' + k); } catch (e) {} } };
+function toast(t, bad) { const b = $('#toasts'), d = document.createElement('div'); d.className = 'toast' + (bad ? ' err2' : ''); d.textContent = t; b.append(d); try { b.hidePopover(); } catch (e) {} try { b.showPopover(); } catch (e) {} setTimeout(() => { d.remove(); if (!b.children.length) try { b.hidePopover(); } catch (e) {} }, bad ? 7000 : 3500); }
+
+// ═══════════════ الحالات ═══════════════
+const STAGES = {
+  repair:{ t:'تحت الإصلاح', g:'avail', c:'var(--mango)' }, ready:{ t:'تم الإصلاح', g:'avail', c:'var(--cane)' },
+  prep:{ t:'بيتجهز', g:'reserved', c:'var(--karkade)' }, ship:{ t:'بيتشحن', g:'reserved', c:'var(--berry)' },
+  sold:{ t:'متباع', g:'sold', c:'var(--sold)' }, scrap:{ t:'متكهّن', g:'scrap', c:'var(--sold)' }
+};
+const GROUP = { avail:'متاح', reserved:'محجوز' };
+const QPST = { 1:'مستني المندوب', 2:'خرج للتوصيل', 3:'اتسلّم', 4:'متأجل', 5:'ما اتسلّمش', 6:'العميل رفضه' };
+const CATS = ['شحن', 'تغليف', 'مواصلات', 'أدوات', 'إيجار', 'إعلانات', 'تاني'];
+const GOVS = ['القاهرة','الجيزة','القليوبية','الإسكندرية','البحيرة','الدقهلية','الشرقية','الغربية','المنوفية','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','مطروح','شمال سيناء','جنوب سيناء','الوادي الجديد'];
+const tag = s => `<span class="tag t-${s}">${GROUP[STAGES[s].g] ? GROUP[STAGES[s].g] + '، ' : ''}${STAGES[s].t}</span>`;
+let clipN = 0;
+// دورق الخلاط: مستوى العصير = اللي خلص من الشغل، واللون = الحالة
+function jug(level, color, cls = 'jug') {
+  const id = 'c' + (++clipN), h = Math.max(0, Math.min(1, level)) * 48;
+  return `<svg class="${cls}" viewBox="0 0 64 78" aria-hidden="true"><clipPath id="${id}"><path d="M9 10h38l-5 48H14z"/></clipPath><g clip-path="url(#${id})" stroke="none"><rect x="6" y="8" width="44" height="52" fill="#eef3f5"/><rect class="jug-liquid" x="6" y="${58 - h}" width="44" height="${h}" fill="${color}"/></g><path d="M9 10h38l-5 48H14z" stroke="#10262d" stroke-width="2"/><path d="M46.5 17h7a5 5 0 0 1 5 5.500l-1.700 17a5 5 0 0 1-5 4.500h-8" stroke="#10262d" stroke-width="2.500"/><path d="M13 22h7M14 31h5M15 40h7M16 49h5" stroke="#10262d" stroke-width="1.500"/><path d="M12 6h32" stroke="#10262d" stroke-width="4"/><path d="M13 62h30l4 12H9z" fill="#12414c" stroke="#10262d" stroke-width="2"/><circle cx="28" cy="68" r="2.500" fill="#fff" stroke="none"/></svg>`;
+}
+const progress = m => { const f = m.faults || []; return m.stage !== 'repair' ? 1 : f.length ? Math.max(.06, f.filter(x => x.done).length / f.length) : .06; };
+const code = m => '#' + m.no;
+const mName = m => m ? `${m.name} ${code(m)}` : 'خلاط اتمسح';
+
+// ═══════════════ البيانات ═══════════════
+const COLS = { staff:['mixers', 'purchases'], admin:['mixers', 'purchases', 'costs', 'moves', 'users'] };
+const S = { me:null, mixers:{}, purchases:{}, costs:{}, moves:{}, users:{}, partners:{ people:{}, sets:[] }, settings:{} };
+const isAdmin = () => !!S.me && S.me.role === 'admin';
+let DB = null, demo = false;
+
+function fireStore(fs) {
+  return {
+    listen(col, cb, bad) { return fs.collection(col).onSnapshot(q => { const o = {}; q.forEach(d => o[d.id] = { ...d.data(), id:d.id }); cb(o); }, bad); },
+    listenDoc(path, cb, bad) { return fs.doc(path).onSnapshot(d => cb(d.exists ? d.data() : null), bad); },
+    commit(ops) { const b = fs.batch(); for (const [k, p, d] of ops) { const r = fs.doc(p); k === 'set' ? b.set(r, d) : k === 'update' ? b.update(r, d) : b.delete(r); } return b.commit(); }
+  };
+}
+// البيانات التجريبية: على الجهاز بس، من غير سحابة
+function demoStore() {
+  let D = LS.get('demo', null) || demoSeed(); const subs = [];
+  const fire = () => { LS.set('demo', D); subs.forEach(f => f()); };
+  return {
+    listen(col, cb) { const f = () => { const o = {}; for (const k in D) if (k.startsWith(col + '/')) o[k.slice(col.length + 1)] = { ...D[k], id:k.slice(col.length + 1) }; cb(o); }; subs.push(f); f(); return () => subs.splice(subs.indexOf(f), 1); },
+    listenDoc(p, cb) { const f = () => cb(D[p] || null); subs.push(f); f(); return () => subs.splice(subs.indexOf(f), 1); },
+    async commit(ops) { for (const [k, p, d] of ops) { if (k === 'del') delete D[p]; else D[p] = JSON.parse(JSON.stringify(k === 'set' ? d : { ...D[p], ...d })); } fire(); },
+    reset() { D = demoSeed(); fire(); }
+  };
+}
+const stripId = o => { const { id, ...r } = o; return r; };
+function save(ops, ok) { const p = DB.commit(ops); p.catch(e => { console.error(e); toast(fbErr(e), true); }); if (ok) toast(ok); return p; }
+const who = () => (S.me && S.me.name) || '';
+const logged = (m, t) => [...(m.log || []).slice(-29), { at:Date.now(), by:who(), t }];
+
+// ═══════════════ الحسابات ═══════════════
+// كل رقم بيتحسب من السجلات نفسها، فمفيش رصيد متخزن ممكن يبوظ
+const costOf = id => N(S.costs[id] && S.costs[id].buy);
+const partsOf = id => r2(Object.values(S.purchases).reduce((a, p) => a + (p.type === 'part' && p.status === 'bought' && p.mixerId === id ? p.price * p.qty : 0), 0));
+const missOf = id => r2(Object.values(S.purchases).reduce((a, p) => a + (p.type === 'part' && p.status === 'needed' && p.mixerId === id ? p.price * p.qty : 0), 0));   // قطع لسه هتتشترى
+const extraOf = id => r2(Object.values(S.purchases).reduce((a, p) => a + (p.type === 'expense' && p.mixerId === id ? p.price * p.qty : 0), 0));
+function calc() {
+  const P = [], C = [], parts = {}, add = (l, at, amt, t) => { amt = r2(amt); if (amt) l.push({ at:at || 0, amt, t }); };
+  let loose = 0, stock = 0, recv = 0, held = 0, capital = 0, drawn = 0;
+  for (const p of Object.values(S.purchases)) {
+    if (p.status !== 'bought') continue; const a = r2(p.price * p.qty), m = S.mixers[p.mixerId];
+    if (p.type === 'expense') { add(P, p.boughtAt, -a, `مصروف ${p.name}`); add(C, p.boughtAt, -a, `مصروف ${p.name}${p.note ? ': ' + p.note : ''}`); }
+    else { add(C, p.boughtAt, -a, `شراء ${p.name}${m ? ' لـ' + mName(m) : ''}`); if (m) parts[m.id] = (parts[m.id] || 0) + a; else loose += a; }
+  }
+  for (const m of Object.values(S.mixers)) {
+    const c = S.costs[m.id], buy = costOf(m.id), own = buy + (parts[m.id] || 0), o = m.order, n = mName(m);
+    if (buy) add(C, c.at, -buy, 'شراء ' + n);
+    if (o) add(C, o.depositAt, N(o.deposit), 'عربون ' + n);
+    if (m.group === 'sold' && o) {
+      add(P, m.soldAt, o.price - N(o.shipCost) - own, 'بيع ' + n);
+      const rest = o.price - N(o.deposit) - N(o.shipCost);
+      if (m.collectedAt) add(C, m.collectedAt, rest, 'تحصيل ' + n); else recv += rest;
+    } else if (m.group === 'scrap') add(P, m.scrapAt, -own, 'تكهين ' + n);
+    else { stock += own; if (o) held += N(o.deposit); }
+    for (const x of m.closed || []) { if (x.kept) { add(P, x.at, x.kept, 'عربون فضل معانا ' + n); add(C, x.at, x.kept, 'عربون فضل معانا ' + n); } if (x.loss) { add(P, x.at, -x.loss, 'شحن مرتجع ' + n); add(C, x.at, -x.loss, 'شحن مرتجع ' + n); } }
+  }
+  const ppl = {}; for (const [id, x] of Object.entries(S.partners.people || {})) ppl[id] = { id, name:x.name, off:!!x.off, capital:0, drawn:0, profit:0 };
+  for (const v of Object.values(S.moves)) { const s = v.type === 'draw' ? -1 : 1, p = ppl[v.partnerId]; add(C, v.at, s * v.amount, `${s < 0 ? 'سحب' : 'رأس مال'} ${p ? p.name : ''}`); if (s < 0) { drawn += v.amount; if (p) p.drawn += v.amount; } else { capital += v.amount; if (p) p.capital += v.amount; } }
+  // كل ربح أو خسارة بيتقسم بالنسب اللي كانت شغالة يوم ما حصل
+  const sets = [...(S.partners.sets || [])].sort((a, b) => a.from - b.from), month = {}; let profit = 0, undiv = 0;
+  for (const e of P) { profit += e.amt; month[mkey(e.at)] = (month[mkey(e.at)] || 0) + e.amt; let set = null; for (const s of sets) if (s.from <= e.at) set = s; if (!set) undiv += e.amt; else for (const id in set.pct) if (ppl[id]) ppl[id].profit += e.amt * set.pct[id] / 100; }
+  for (const p of Object.values(ppl)) p.balance = p.capital - p.drawn + p.profit;
+  C.sort((a, b) => a.at - b.at);
+  return { P, C, cash:r2(C.reduce((a, e) => a + e.amt, 0)), profit:r2(profit), month, stock:r2(stock), loose:r2(loose), recv:r2(recv), held:r2(held), capital:r2(capital), drawn:r2(drawn), undiv:r2(undiv), ppl, pct:sets.length ? sets[sets.length - 1].pct : {} };
+}
+
+// ═══════════════ الرسم ═══════════════
+const ICO = { home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', mixers:'<path d="M6 3h11l-1.500 11h-8z"/><path d="M17 6h3l-1 6h-3M8 17h7l1.500 4h-10z"/>', buys:'<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="9" cy="19" r="1.500"/><circle cx="16" cy="19" r="1.500"/>', cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>', people:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6"/>' };
+const TABS = () => [['home', 'الرئيسية'], ['mixers', 'الخلاطات'], ['buys', 'المشتريات'], ...(isAdmin() ? [['cash', 'السيولة'], ['people', 'المساهمين']] : [])];
+const UI = { tab:'home', f:'all', q:'', month:'', pf:'all' };
+const mixersSorted = () => Object.values(S.mixers).sort((a, b) => b.no - a.no);
+const needed = () => Object.values(S.purchases).filter(p => p.status === 'needed');
+let drawQ = 0;
+function draw() { if (drawQ) return; drawQ = requestAnimationFrame(() => { drawQ = 0; render(); }); }
+function render() {
+  if (!S.me) return; if (!TABS().some(t => t[0] === UI.tab)) UI.tab = 'home';
+  const nd = needed().length;
+  $('#nav').innerHTML = TABS().map(([k, t]) => `<button type="button" data-act="tab" data-id="${k}"${k === UI.tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>${t}${k === 'buys' && nd ? `<span class="dot">${nd}</span>` : ''}</button>`).join('');
+  const a = document.activeElement, keep = a && a.id === 'q' ? a.selectionStart : null;
+  $('#main').innerHTML = VIEW[UI.tab]();
+  if (keep != null && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(keep, keep); }
+  if (openMixer && $('#mx')) drawMixer();
+}
+const VIEW = {
+  home() {
+    const l = Object.values(S.mixers), k = s => l.filter(m => m.stage === s), thisM = mkey(Date.now()), soldM = l.filter(m => m.group === 'sold' && mkey(m.soldAt) === thisM), live = l.filter(m => m.group === 'avail' || m.group === 'reserved').length || 1;
+    const cell = (s, n, t) => `<button type="button" data-act="filter" data-id="${s}"><b class="num">${n}</b><span>${t}</span>${jug(n / (s === 'sold' ? Math.max(live, n) : live), STAGES[s].c)}</button>`;
+    let h = l.length ? `<div class="shelf">${cell('repair', k('repair').length, 'تحت الإصلاح')}${cell('ready', k('ready').length, 'جاهز للبيع')}${cell('prep', k('prep').length, 'بيتجهز')}${cell('ship', k('ship').length, 'بيتشحن')}${cell('sold', soldM.length, 'اتباع الشهر ده')}</div>` : `<div class="empty">${jug(.1, 'var(--mango)').replace('class="jug"', 'width="72"')}<h3>لسه مفيش خلاطات</h3><p>سجّل أول خلاط بعيوبه، والقطع الناقصة هتنزل في المشتريات لوحدها.</p><button type="button" class="btn main" data-act="mixerNew">سجّل خلاط</button></div>`;
+    const al = alerts();
+    if (al.length) h += `<section><h3>محتاج منك</h3><div class="list">${al.map(a => `<button type="button" class="row" data-act="${a.act}" data-id="${esc(a.id || '')}"><span class="g">${a.h}</span>${a.n ? `<span class="n">${a.n}</span>` : ''}</button>`).join('')}</div></section>`;
+    else if (l.length) h += '<section><div class="empty">مفيش حاجة مستنياك دلوقتي.</div></section>';
+    if (isAdmin()) { const c = calc(); h += `<section><h3>الفلوس</h3><div class="split" style="margin:0"><div><div class="small muted">في الإيد</div><div class="num ${c.cash < 0 ? 'neg' : ''}">${cash(c.cash)}</div></div><div><div class="small muted">ربح ${mshow(thisM)}</div><div class="num ${(c.month[thisM] || 0) < 0 ? 'neg' : ''}">${cash(c.month[thisM])}</div></div><div><div class="small muted">مستني تحصيل</div><div class="num">${cash(c.recv)}</div></div><div><div class="small muted">واقفة في بضاعة</div><div class="num">${cash(c.stock + c.loose)}</div></div></div></section>`; }
+    if (l.length) h += '<div class="acts" style="margin-top:20px"><button type="button" class="btn main" data-act="mixerNew">سجّل خلاط</button></div>';
+    return h;
+  },
+  mixers() {
+    const l = mixersSorted(), cnt = f => l.filter(m => match(m, f)).length, F = [['all', 'اللي عندي'], ['avail', 'متاح'], ['repair', 'تحت الإصلاح'], ['ready', 'تم الإصلاح'], ['reserved', 'محجوز'], ['prep', 'بيتجهز'], ['ship', 'بيتشحن'], ['returned', 'رجع قبل كده'], ['sold', 'متباع'], ['scrap', 'متكهّن']].filter(([k]) => !['returned', 'scrap'].includes(k) || cnt(k) || UI.f === k);
+    const q = norm(UI.q), show = l.filter(m => q ? norm([m.name, m.no, m.brand, m.order && m.order.name, m.order && m.order.phone, m.qp && m.qp.serial, ...(m.faults || []).map(f => f.text)].join(' ')).includes(q) : match(m, UI.f));
+    const waitQp = l.some(m => m.stage === 'ship' && m.qp && m.qp.serial);
+    return `<div class="bar"><h2>الخلاطات</h2>${waitQp ? '<button type="button" class="btn sm" data-act="track">حدّث الشحنات</button>' : ''}<button type="button" class="btn main sm" data-act="mixerNew">سجّل خلاط</button></div>
+      <input type="search" id="q" aria-label="بحث في الخلاطات" placeholder="ابحث بالاسم أو الرقم أو العميل" value="${esc(UI.q)}" style="margin-bottom:10px">
+      <div class="chips" role="group" aria-label="الحالة">${F.map(([k, t]) => `<button type="button" data-act="filter" data-id="${k}" aria-pressed="${!q && UI.f === k}">${t} ${cnt(k)}</button>`).join('')}</div>
+      ${show.length ? `<div class="mixers">${show.map(mixCard).join('')}</div>` : `<div class="empty">${q ? 'مفيش خلاط بالبحث ده.' : 'مفيش خلاطات في الحالة دي.'}</div>`}`;
+  },
+  buys() {
+    const groups = {}; needed().filter(p => p.type === 'part').forEach(p => { const k = norm(p.name) + '|' + norm(p.spec); (groups[k] = groups[k] || []).push(p); });
+    const G = Object.values(groups).sort((a, b) => b.length - a.length), sum = l => l.reduce((a, p) => a + p.price * p.qty, 0), cnt = l => l.reduce((a, p) => a + p.qty, 0);
+    const done = Object.values(S.purchases).filter(p => p.status === 'bought').sort((a, b) => b.boughtAt - a.boughtAt), months = [...new Set([mkey(Date.now()), ...done.map(p => mkey(p.boughtAt))])].sort().reverse(), mo = months.includes(UI.month) ? UI.month : months[0], list = done.filter(p => mkey(p.boughtAt) === mo && (UI.pf === 'all' || p.type === UI.pf));
+    return `<div class="bar"><h2>المشتريات</h2><button type="button" class="btn sm" data-act="buyNew" data-id="expense">سجّل مصروف</button><button type="button" class="btn main sm" data-act="buyNew" data-id="part">ضيف قطعة</button></div>
+      <section><div class="bar"><h3 style="flex:1">محتاج تشتري${G.length ? `، حوالي ${cash(sum(G.flat()))}` : ''}</h3>${G.length ? '<button type="button" class="btn sm" data-act="copyList">انسخ القايمة</button>' : ''}</div>
+      ${G.length ? G.map(l => `<div class="list" style="margin-bottom:10px" data-group><div class="row"><div class="g"><h3>${esc(l[0].name)}${l[0].spec ? ` <span class="muted">${esc(l[0].spec)}</span>` : ''}</h3><div class="small muted">محتاج ${cnt(l)}${l.length === 2 ? ' لخلاطين' : l.length > 2 ? ` لـ${l.length} خلاطات` : ''}، بـ${cash(sum(l))}</div></div><button type="button" class="btn main sm" data-act="bought" data-id="${l.map(p => p.id).join(',')}">${l.length > 1 ? 'اشتريتهم كلهم' : 'اشتريته'}</button></div>
+        ${l.map(p => { const m = S.mixers[p.mixerId]; return `<div class="row"><button type="button" class="g link" style="text-align:start" data-act="${m ? 'mixer' : 'buyEdit'}" data-id="${m ? m.id : p.id}">${m ? esc(mName(m)) : 'للمخزن'}</button>${p.qty > 1 ? `<span class="muted">×${fmt(p.qty)}</span>` : ''}<span class="n">${p.price ? cash(p.price) : 'من غير سعر'}</span><button type="button" class="btn sm" data-act="buyEdit" data-id="${p.id}" aria-label="تعديل ${esc(p.name)}">عدّل</button>${l.length > 1 ? `<button type="button" class="btn sm" data-act="bought" data-id="${p.id}">اشتريته</button>` : ''}</div>`; }).join('')}</div>`).join('') : '<div class="empty">مفيش قطع ناقصة. لما تسجّل عيب ومعاه قطعة، هتظهر هنا لوحدها.</div>'}</section>
+      <section><div class="bar"><h3 style="flex:1">اللي اتصرف: ${cash(sum(list))}</h3><select id="mo" aria-label="الشهر" style="width:auto">${months.map(k => `<option value="${k}"${k === mo ? ' selected' : ''}>${mshow(k)}</option>`).join('')}</select></div>
+      <div class="chips" role="group" aria-label="النوع">${[['all', 'الكل'], ['part', 'قطع غيار'], ['expense', 'مصروفات']].map(([k, t]) => `<button type="button" data-act="pf" data-id="${k}" aria-pressed="${UI.pf === k}">${t}</button>`).join('')}</div>
+      ${list.length ? `<div class="list">${list.map(p => `<button type="button" class="row" data-act="buyEdit" data-id="${p.id}"><span class="g"><b>${esc(p.name)}</b>${p.spec ? ' ' + esc(p.spec) : ''}${p.qty > 1 ? ` ×${fmt(p.qty)}` : ''}<br><span class="small muted">${dshow(p.boughtAt)}${p.mixerId ? '، ' + esc(mName(S.mixers[p.mixerId])) : p.type === 'part' ? '، في المخزن' : ''}${p.note ? '، ' + esc(p.note) : ''}${p.by ? '، ' + esc(p.by) : ''}</span></span><span class="n">${cash(p.price * p.qty)}</span></button>`).join('')}</div>` : '<div class="empty">مفيش حاجة متسجلة في الشهر ده.</div>'}</section>`;
+  },
+  cash() {
+    const c = calc(), months = [...new Set([mkey(Date.now()), ...c.C.map(e => mkey(e.at))])].sort().reverse(), mo = months.includes(UI.month) ? UI.month : months[0], l = c.C.filter(e => mkey(e.at) === mo).reverse(), up = l.filter(e => e.amt > 0).reduce((a, e) => a + e.amt, 0), dn = l.filter(e => e.amt < 0).reduce((a, e) => a + e.amt, 0);
+    const wait = mixersSorted().filter(m => m.group === 'sold' && !m.collectedAt);
+    return `<div class="bar"><h2>السيولة</h2><button type="button" class="btn sm" data-act="move" data-id="draw">سحب</button><button type="button" class="btn main sm" data-act="move" data-id="cap">زوّد رأس مال</button></div>
+      <div class="cash"><div class="muted">الفلوس اللي في الإيد دلوقتي</div><div class="num">${cash(c.cash)}</div>${c.held ? `<div class="small muted">منهم ${cash(c.held)} عرابين طلبات لسه ما اتسلّمتش</div>` : ''}</div>
+      ${c.cash < 0 ? '<div class="warn bad">الرصيد بالسالب، يعني فيه فلوس دخلت ومتسجلتش. غالباً رأس المال.</div>' : ''}
+      <div class="split"><div><div class="small muted">مستني تحصيل</div><div class="num">${cash(c.recv)}</div></div><div><div class="small muted">واقفة في خلاطات</div><div class="num">${cash(c.stock)}</div></div><div><div class="small muted">قطع في المخزن</div><div class="num">${cash(c.loose)}</div></div><div><div class="small muted">صافي الربح من الأول</div><div class="num ${c.profit < 0 ? 'neg' : ''}">${cash(c.profit)}</div></div></div>
+      ${wait.length ? `<section><h3>اتسلّم وفلوسه لسه ما وصلتش</h3><div class="list">${wait.map(m => `<div class="row"><button type="button" class="g link" style="text-align:start" data-act="mixer" data-id="${m.id}">${esc(mName(m))}${m.qp && m.qp.serial ? ` <span class="small muted">QP ${esc(m.qp.serial)}</span>` : ''}</button><span class="n">${cash(m.order.price - N(m.order.deposit) - N(m.order.shipCost))}</span><button type="button" class="btn sm" data-act="collect" data-id="${m.id}">الفلوس وصلت</button></div>`).join('')}</div></section>` : ''}
+      <section><h3>صافي الربح في آخر 6 شهور</h3>${bars(c.month)}</section>
+      <section><div class="bar"><h3 style="flex:1">حركة الفلوس</h3><select id="mo" aria-label="الشهر" style="width:auto">${months.map(k => `<option value="${k}"${k === mo ? ' selected' : ''}>${mshow(k)}</option>`).join('')}</select></div>
+      <p class="muted" style="margin-bottom:8px">دخل ${cash(up)}، وخرج ${cash(-dn)}</p>
+      ${l.length ? `<div class="list">${l.map(e => `<div class="row"><div class="g">${esc(e.t)}<div class="small muted">${dshow(e.at)}</div></div>${signed(e.amt)}</div>`).join('')}</div>` : '<div class="empty">مفيش حركة في الشهر ده.</div>'}</section>`;
+  },
+  people() {
+    const c = calc(), on = Object.values(c.ppl).filter(p => !p.off), off = Object.values(c.ppl).filter(p => p.off && Math.abs(p.balance) >= 1), sum = on.reduce((a, p) => a + (c.pct[p.id] || 0), 0);
+    const mv = Object.values(S.moves).sort((a, b) => b.at - a.at);
+    const tr = p => `<tr><td><b>${esc(p.name)}</b>${p.off ? ' <span class="tag t-sold">خرج</span>' : ''}</td><td>${p.off ? '' : `<span class="ltr">${fmt(c.pct[p.id] || 0)}%</span>`}</td><td><b class="${p.balance < 0 ? 'neg' : ''}">${cash(p.balance)}</b></td><td class="${p.profit < 0 ? 'neg' : ''}">${cash(p.profit)}</td><td>${cash(p.capital)}</td><td>${cash(p.drawn)}</td></tr>`;
+    return `<div class="bar"><h2>المساهمين</h2><button type="button" class="btn main sm" data-act="shares">${on.length ? 'عدّل المساهمين والنسب' : 'ضيف المساهمين'}</button></div>
+      ${on.length || off.length ? `<div class="tw"><table><thead><tr><th>الاسم</th><th>النسبة</th><th>رصيده</th><th>نصيبه من الربح</th><th>رأس المال</th><th>سحب</th></tr></thead><tbody>${[...on, ...off].map(tr).join('')}</tbody></table></div>
+      <p class="hint">الرصيد = رأس المال + نصيبه من الربح − اللي سحبه. جزء منه ممكن يكون واقف في بضاعة، فبُص على السيولة قبل أي سحب.</p>` : '<div class="empty">ضيف المساهمين ونسبة كل واحد، ولازم المجموع يبقى 100%.</div>'}
+      ${on.length && Math.abs(sum - 100) > .01 ? `<div class="warn">مجموع النسب ${fmt(sum)}%. عدّلها لحد ما تبقى 100%.</div>` : ''}
+      ${Math.abs(c.undiv) >= 1 && on.length ? `<div class="warn">فيه ${cash(c.undiv)} ربح قبل تاريخ أول نسب، ومش متقسم على حد.</div>` : ''}
+      <section><div class="bar"><h3 style="flex:1">رأس المال والسحوبات</h3>${on.length ? '<button type="button" class="btn sm" data-act="move" data-id="draw">سحب</button><button type="button" class="btn sm" data-act="move" data-id="cap">زوّد رأس مال</button>' : ''}</div>
+      ${mv.length ? `<div class="list">${mv.map(v => `<button type="button" class="row" data-act="moveEdit" data-id="${v.id}"><span class="g">${v.type === 'draw' ? 'سحب' : 'رأس مال'}، ${esc((c.ppl[v.partnerId] || {}).name || 'مش معروف')}<br><span class="small muted">${dshow(v.at)}${v.note ? '، ' + esc(v.note) : ''}</span></span>${signed(v.type === 'draw' ? -v.amount : v.amount)}</button>`).join('')}</div>` : '<div class="empty">لسه مفيش حركات.</div>'}</section>`;
+  }
+};
+const match = (m, f) => f === 'all' ? m.group === 'avail' || m.group === 'reserved' : f === 'returned' ? (m.closed || []).some(x => x.k === 'return') : f in GROUP ? m.group === f : m.stage === f;
+function mixCard(m) {
+  const miss = needed().filter(p => p.mixerId === m.id), f = (m.faults || []).filter(x => !x.done), alarm = m.stage === 'ship' && m.qp && m.qp.st >= 4;
+  return `<button type="button" class="row" data-act="mixer" data-id="${m.id}">${jug(progress(m), STAGES[m.stage].c)}<span class="g"><h3>${esc(m.name)} <span class="muted">${code(m)}</span></h3>${tag(m.stage)}${alarm ? ` <span class="tag t-bad">${QPST[m.qp.st]}</span>` : ''}
+    <span class="small muted" style="display:block;margin-top:3px">${m.order ? esc(m.order.name) + '، ' + esc(m.order.city) : f.length ? esc(f.map(x => x.text).join('، ')) : m.stage === 'repair' ? 'مفيش عيوب متسجلة' : 'مفيش عيوب فاضلة'}${miss.length ? `<br>ناقصه: ${esc(miss.map(p => p.name).join('، '))}` : ''}</span></span><span class="n">${m.order ? cash(m.order.price) : m.price ? cash(m.price) : ''}</span></button>`;
+}
+function bars(month) {
+  const now = new Date(), K = Array.from({ length:6 }, (_, i) => mkey(new Date(now.getFullYear(), now.getMonth() - 5 + i, 15))), V = K.map(k => month[k] || 0), hi = Math.max(0, ...V), lo = Math.min(0, ...V), span = hi - lo || 1, H = 120, top = 20, y0 = top + H * hi / span, W = 360 / 6;
+  // الأقدم على اليمين (اتجاه القراية)
+  return `<div class="bars"><svg viewBox="0 0 360 ${H + 62}" role="img" aria-label="${K.map((k, i) => mshow(k) + ': ' + fmt(V[i])).join('، ')}">${K.map((k, i) => { const x = 360 - W * (i + 1) + W / 2, h = Math.abs(V[i]) / span * H, y = V[i] >= 0 ? y0 - h : y0, r = Math.min(4, h); return `<g><title>${mshow(k)}: ${fmt(V[i])} ج</title>${h ? `<path d="${V[i] >= 0 ? `M${x - 14} ${y0}V${y + r}q0 ${-r} ${r} ${-r}h${28 - 2 * r}q${r} 0 ${r} ${r}V${y0}z` : `M${x - 14} ${y0}V${y + h - r}q0 ${r} ${r} ${r}h${28 - 2 * r}q${r} 0 ${r} ${-r}V${y0}z`}" fill="${V[i] < 0 ? '#b3261e' : '#1d6d80'}"/>` : ''}<text x="${x}" y="${V[i] >= 0 ? y - 6 : y + h + 15}" text-anchor="middle" direction="ltr">${V[i] < 0 ? '−' : ''}${fmt(Math.abs(Math.round(V[i])))}</text><text x="${x}" y="${H + top + 36}" text-anchor="middle">${new Date(k + '-15').toLocaleDateString('ar-EG', { month:'long' })}</text></g>`; }).join('')}<path d="M0 ${y0}H360" stroke="#b4c0c7" stroke-width="1"/></svg></div>`;
+}
+function alerts() {
+  const A = [], l = mixersSorted(), day = 864e5;
+  if (isAdmin()) {
+    Object.values(S.users).filter(u => u.status === 'pending').forEach(u => A.push({ act:'account', h:`<b>${esc(u.name)}</b> عايز يدخل التطبيق<br><span class="small muted ltr">${esc(u.email)}</span>` }));
+    if (!Object.keys(S.partners.people || {}).length) A.push({ act:'shares', h:'<b>ضيف المساهمين ونسبهم</b><br><span class="small muted">عشان الربح يتقسم من الأول</span>' });
+    l.filter(m => m.group !== 'scrap' && !S.costs[m.id]).forEach(m => A.push({ act:'cost', id:m.id, h:`<b>${esc(mName(m))}</b> من غير سعر شراء<br><span class="small muted">الربح هيطلع أكبر من الحقيقي لحد ما تكتبه</span>` }));
+    l.filter(m => m.group === 'sold' && !m.collectedAt).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> اتسلّم، الفلوس وصلت؟`, n:cash(m.order.price - N(m.order.deposit) - N(m.order.shipCost)) }));
+  }
+  l.filter(m => m.stage === 'ship' && m.qp && m.qp.st >= 4).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> عند QP: ${QPST[m.qp.st]}<br><span class="small muted">كلّم ${esc(m.order.name)} على <span class="ltr">${esc(m.order.phone)}</span></span>` }));
+  l.filter(m => m.stage === 'prep' && Date.now() - m.order.at > 2 * day).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> محجوز من ${dshow(m.order.at)} ولسه ما خرجش` }));
+  l.filter(m => m.stage === 'repair' && (m.faults || []).length && m.faults.every(f => f.done)).forEach(m => A.push({ act:'mixer', id:m.id, h:`<b>${esc(mName(m))}</b> عيوبه خلصت، حوّله لـ«تم الإصلاح»` }));
+  const nd = needed(); if (nd.length) A.push({ act:'tab', id:'buys', h:`<b>${nd.length === 1 ? 'قطعة ناقصة' : nd.length === 2 ? 'قطعتين ناقصين' : nd.length + (nd.length < 11 ? ' قطع ناقصة' : ' قطعة ناقصة')}</b> محتاج تشتريها`, n:cash(nd.reduce((a, p) => a + p.price * p.qty, 0)) });
+  return A;
+}
+
+// ═══════════════ النوافذ ═══════════════
+// بترجّع بيانات الفورم، أو null لو اتقفلت. check(d) بترجّع نص الغلطة
+function ask({ title, body, ok = 'احفظ', bad, check, live, extra }) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'), t = newId(); let out = null; d.setAttribute('aria-labelledby', t);
+    d.innerHTML = `<form method="dialog" novalidate><div class="dh"><h2 id="${t}">${title}</h2><button type="button" data-x aria-label="اقفل">×</button></div><div class="db">${body}<div class="err" role="alert"></div></div>${ok || extra ? `<div class="df">${ok ? `<button class="btn ${bad ? 'bad' : 'main'}" style="flex:1">${ok}</button>` : ''}${extra || ''}</div>` : ''}</form>`;
+    document.body.append(d); const f = $('form', d), get = () => { const o = {}; for (const [k, v] of new FormData(f)) o[k] = typeof v === 'string' ? v.trim() : v; return o; };
+    f.addEventListener('submit', e => { e.preventDefault(); const v = get(), er = check && check(v, f); if (er) { $('.err', d).textContent = er; $('.err', d).scrollIntoView({ block:'nearest' }); return; } out = v; d.close(); });
+    d.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (!x) return; if (x.dataset.x) out = { x:x.dataset.x }; d.close(); });
+    if (live) { const u = e => live(get(), f, e); f.addEventListener('input', u); f.addEventListener('change', u); u(); }
+    d.addEventListener('close', () => { d.remove(); res(out); }); d.showModal();
+  });
+}
+const sure = (title, body, ok, bad) => ask({ title, body:`<p>${body}</p>`, ok, bad }).then(x => !!x);
+const inp = (k, t, v = '', o = '') => `<label for="i_${k}">${t}</label><input id="i_${k}" name="${k}" value="${esc(v)}" autocomplete="off" ${o}>`;
+const num = 'inputmode="decimal" dir="ltr" style="text-align:right"';
+const dateI = (k, t, v) => inp(k, t, dkey(v || Date.now()), `type="date" max="${dkey(Date.now())}"`);
+const sel = (k, t, o, v) => `<label for="i_${k}">${t}</label><select id="i_${k}" name="${k}">${o.map(x => { const [a, b] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(a)}"${String(a) === String(v) ? ' selected' : ''}>${esc(b)}</option>`; }).join('')}</select>`;
+const seg = (k, o, v) => `<div class="seg" role="radiogroup">${o.map(([a, b]) => `<label><input type="radio" name="${k}" value="${a}"${a === v ? ' checked' : ''}><span>${b}</span></label>`).join('')}</div>`;
+const badNum = v => v !== '' && !/^\d*\.?\d+$/.test(latin(v));
+const mixOpts = v => [['', 'من غير خلاط'], ...mixersSorted().filter(m => m.group === 'avail' || m.group === 'reserved' || m.id === v).map(m => [m.id, mName(m)])];
+
+// ── تسجيل وتعديل خلاط ──
+let fRows = 0;
+function faultRow(f = {}, p) {
+  const i = fRows++, bought = p && p.status === 'bought';
+  return `<div class="fault" data-f="${esc(f.id || '')}"><input type="hidden" name="fid_${i}" value="${esc(f.id || newId())}"><div style="display:flex;gap:8px;align-items:end"><div style="flex:1"><label for="ft${i}" style="margin-top:0">العيب أو الشغل المطلوب</label><input id="ft${i}" name="ft_${i}" value="${esc(f.text || '')}" placeholder="مثلاً: الماتور محروق" autocomplete="off"></div><button type="button" class="btn bad" data-rmf aria-label="شيل العيب ده">شيل</button></div>
+    ${bought ? `<p class="hint">القطعة اتشترت: ${esc(p.name)} ${esc(p.spec || '')} بـ${cash(p.price * p.qty)}</p>` : `<div class="two"><div><label for="fp${i}">محتاج قطعة؟</label><input id="fp${i}" name="fp_${i}" value="${esc(p ? p.name : '')}" list="partNames" placeholder="ماتور، سكينة، جوان" autocomplete="off"></div><div><label for="fs${i}">نوعها</label><input id="fs${i}" name="fs_${i}" value="${esc(p ? p.spec : '')}" placeholder="500 وات" autocomplete="off"></div><div><label for="fc${i}">سعر القطعة المتوقع</label><input id="fc${i}" name="fc_${i}" value="${p && p.price ? p.price : ''}" ${num}></div><div><label for="fq${i}">العدد</label><input id="fq${i}" name="fq_${i}" value="${p ? p.qty : 1}" ${num}></div></div>`}</div>`;
+}
+const faultPart = (mid, f) => S.purchases[`${mid}_${f.id}`] || null;
+async function mixerForm(m) {
+  const names = [...new Set(['ماتور', 'سكينة', 'جوان', 'دورق', 'غطا', 'كاوتش', 'مفتاح سرعات', 'سلك كهربا', 'فحم', ...Object.values(S.purchases).filter(p => p.type === 'part').map(p => p.name)])];
+  const c = m && S.costs[m.id]; fRows = 0;
+  const p = ask({ title:m ? 'تعديل ' + esc(mName(m)) : 'خلاط جديد', ok:m ? 'احفظ' : 'سجّل الخلاط',
+    body:`${inp('name', 'الاسم والموديل', m ? m.name : '', 'placeholder="مثلاً: مولينكس LM2 أبيض" maxlength="80"')}
+      <div class="two"><div>${inp('price', 'سعر البيع', m && m.price ? m.price : '', num)}</div>${isAdmin() ? `<div>${inp('buy', 'اشتريته بكام؟', c ? c.buy : '', num)}</div>` : ''}</div>${isAdmin() ? dateI('buyAt', 'تاريخ الشراء', c && c.at) : '<p class="hint">سعر الشراء بيكتبه الأدمن.</p>'}
+      <div class="blk"><h3>العيوب والقطع الناقصة</h3><p class="hint">أي قطعة تكتبها هنا بتنزل في المشتريات لوحدها.</p><div id="faults">${(m ? m.faults || [] : [{}]).map(f => faultRow(f, m && faultPart(m.id, f))).join('')}</div><button type="button" class="btn sm" data-addf style="margin-top:8px">ضيف عيب تاني</button></div>
+      <label for="i_desc">ملاحظات</label><textarea id="i_desc" name="desc" maxlength="500">${esc(m ? m.desc : '')}</textarea><datalist id="partNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`,
+    check(d) { if (!d.name) return 'اكتب اسم الخلاط أو الموديل.'; for (const k in d) if (/^(price|buy|fc_\d+|fq_\d+)$/.test(k) && badNum(d[k])) return 'فيه رقم مكتوب غلط، راجع الأسعار والأعداد.'; for (const k in d) { const x = k.match(/^fp_(\d+)$/); if (x && !d[k] && (d['fs_' + x[1]] || N(d['fc_' + x[1]]))) return 'فيه قطعة ليها نوع أو سعر ومن غير اسم.'; if (x && d[k] && !(N(d['fq_' + x[1]]) > 0)) return 'عدد القطع لازم يبقى 1 أو أكتر.'; } } });
+  const dlg = $$('dialog').pop();
+  dlg.addEventListener('click', e => { if (e.target.closest('[data-addf]')) { $('#faults', dlg).insertAdjacentHTML('beforeend', faultRow()); $('#faults', dlg).lastElementChild.querySelector('[name^=ft]').focus(); } const x = e.target.closest('[data-rmf]'); if (x) x.closest('.fault').remove(); });
+  const d = await p; if (!d) return;
+  const id = m ? m.id : newId(), ops = [], old = m ? m.faults || [] : [], faults = [];
+  for (const k in d) {
+    const x = k.match(/^fid_(\d+)$/); if (!x) continue; const i = x[1], fid = d[k], part = d['fp_' + i], cur = S.purchases[`${id}_${fid}`], text = d['ft_' + i] || (part ? 'محتاج ' + part : ''); if (!text) continue;
+    const was = old.find(f => f.id === fid); faults.push({ id:fid, text, done:!!(was && was.done) });
+    if (cur && cur.status === 'bought') continue;
+    if (part) { const v = { name:part, spec:d['fs_' + i] || '', price:N(d['fc_' + i]), qty:N(d['fq_' + i]) || 1 }; ops.push(cur ? ['update', `purchases/${id}_${fid}`, v] : ['set', `purchases/${id}_${fid}`, { type:'part', ...v, mixerId:id, status:'needed', boughtAt:null, note:'', at:Date.now(), by:who() }]); }
+    else if (cur) ops.push(['del', `purchases/${id}_${fid}`]);
+  }
+  for (const f of old) if (!faults.some(x => x.id === f.id)) { const cur = faultPart(id, f); if (cur && cur.status === 'needed') ops.push(['del', `purchases/${id}_${f.id}`]); }
+  const base = { name:d.name, price:N(d.price), desc:d.desc, faults };
+  if (m) ops.push(['update', 'mixers/' + id, { ...base, log:logged(m, 'اتعدل') }]);
+  else ops.push(['set', 'mixers/' + id, { no:Math.max(0, ...Object.values(S.mixers).map(x => x.no)) + 1, ...base, group:'avail', stage:faults.length ? 'repair' : 'ready', order:null, qp:null, soldAt:null, collectedAt:null, scrapAt:null, closed:[], log:logged({}, 'اتسجل'), at:Date.now(), by:who() }]);
+  if (isAdmin()) { if (d.buy !== '') ops.push(['set', 'costs/' + id, { buy:N(d.buy), at:c && dkey(c.at) === d.buyAt ? c.at : fromDate(d.buyAt) }]); else if (c) ops.push(['del', 'costs/' + id]); }
+  save(ops, m ? 'اتحفظ' : 'الخلاط اتسجل');
+  const nd = ops.filter(o => o[0] === 'set' && o[1].startsWith('purchases/')).length; if (nd) toast(`${nd === 1 ? 'قطعة نزلت' : nd + ' قطع نزلوا'} في المشتريات`);
+}
+
+// ── كارت الخلاط ──
+let openMixer = null;
+function drawMixer() {
+  const m = S.mixers[openMixer], box = $('#mx'); if (!m) { box.closest('dialog').close(); return; }
+  const o = m.order, own = costOf(m.id) + partsOf(m.id), b = (a, t, c = '') => `<button type="button" class="btn ${c}" data-act="${a}" data-id="${m.id}">${t}</button>`, live = m.group === 'avail' || m.group === 'reserved', A = [], parts = Object.values(S.purchases).filter(p => p.mixerId === m.id && p.type === 'part');
+  if (m.stage === 'repair') A.push(b('ready', 'تم الإصلاح', 'main'), b('reserve', 'احجزه لعميل'));
+  if (m.stage === 'ready') A.push(b('reserve', 'احجزه لعميل', 'main'), b('unready', 'رجّعه تحت الإصلاح'));
+  if (m.stage === 'prep') A.push(o.via === 'qp' ? b('ship', 'سجّل الشحنة عند QP', 'main') : b('go', 'خرج للتوصيل', 'main'), b('reserve', 'عدّل الطلب'), b('cancel', 'إلغي الحجز', 'bad'));
+  if (m.stage === 'ship') { A.push(b('delivered', 'اتسلّم للعميل', 'main'), b('return', 'مرتجع', 'bad')); if (m.qp && m.qp.serial) A.push(b('waybill', 'البوليصة PDF'), b('trackOne', 'حدّث الحالة'), ...(m.qp.st === 1 ? [b('unship', 'إلغي الشحنة', 'bad')] : [])); else A.push(b('unship', 'رجّعه لـ«بيتجهز»')); }
+  if (m.group === 'sold' && isAdmin()) { if (!m.collectedAt) A.push(b('collect', 'الفلوس وصلت', 'main')); A.push(b('return', 'رجع بعد التسليم', 'bad')); }
+  if (live) A.push(b('mixerEdit', 'عدّل البيانات')); if (isAdmin() && live && !o) A.push(b('scrap', 'احذفه أو كهّنه', 'bad'));
+  box.innerHTML = `<div class="head-jug">${jug(progress(m), STAGES[m.stage].c)}<div>${tag(m.stage)}${m.price && !o ? `<div class="num" style="font-size:22px">${cash(m.price)}</div>` : ''}${m.desc ? `<p class="small">${esc(m.desc)}</p>` : ''}</div></div>
+    ${m.stage === 'ship' && m.qp && m.qp.st >= 4 ? `<div class="warn bad">QP بتقول: ${QPST[m.qp.st]}. كلّم العميل، ولو الخلاط رجعلك فعلاً اضغط «مرتجع».</div>` : ''}${m.stage === 'prep' && (m.faults || []).some(f => !f.done) ? '<div class="warn">محجوز ولسه فيه عيوب ما اتصلحتش.</div>' : ''}
+    <div class="acts">${A.join('')}</div>
+    ${o ? `<div class="blk"><h3>الطلب</h3><div class="kv"><span>العميل</span><span>${esc(o.name)}</span></div><div class="kv"><span>الموبايل</span><span><a class="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.phone2 ? ` <span class="ltr">${esc(o.phone2)}</span>` : ''}</span></div><div class="kv"><span>العنوان</span><span>${esc(o.city)}، ${esc(o.address)}</span></div><div class="kv"><span>المطلوب من العميل</span><span>${cash(o.price)}</span></div>${o.deposit ? `<div class="kv"><span>عربون مدفوع</span><span>${cash(o.deposit)}</span></div><div class="kv"><span>الباقي عند الاستلام</span><span>${cash(o.price - o.deposit)}</span></div>` : ''}<div class="kv"><span>تكلفة الشحن علينا</span><span>${cash(o.shipCost)}</span></div>${m.qp && m.qp.serial ? `<div class="kv"><span>رقم الشحنة عند QP</span><span class="ltr">${esc(m.qp.serial)}</span></div><div class="kv"><span>حالتها</span><span>${QPST[m.qp.st] || 'مستني المندوب'}</span></div>` : ''}${o.notes ? `<div class="kv"><span>ملاحظات</span><span>${esc(o.notes)}</span></div>` : ''}${m.soldAt ? `<div class="kv"><span>اتسلّم</span><span>${dshow(m.soldAt)}</span></div>` : ''}${m.collectedAt ? `<div class="kv"><span>الفلوس وصلت</span><span>${dshow(m.collectedAt)}</span></div>` : ''}</div>` : ''}
+    <div class="blk"><h3>العيوب</h3>${(m.faults || []).length ? m.faults.map(f => { const p = faultPart(m.id, f); return `<label class="check"><input type="checkbox" data-fault="${f.id}"${f.done ? ' checked' : ''}${live ? '' : ' disabled'}><span>${esc(f.text)}${p ? ` <span class="tag ${p.status === 'bought' ? 't-ready' : 't-repair'}">${esc(p.name)}${p.status === 'bought' ? ' اتشترى' : ' ناقص'}</span>` : ''}</span></label>`; }).join('') : '<p class="muted">مفيش عيوب متسجلة.</p>'}</div>
+    ${parts.length ? `<div class="blk"><h3>القطع</h3>${parts.map(p => `<div class="kv"><span>${esc(p.name)} ${esc(p.spec || '')}${p.qty > 1 ? ' ×' + fmt(p.qty) : ''}${p.status === 'needed' ? ' <span class="muted">(متوقع)</span>' : ''}</span><span>${cash(p.price * p.qty)}</span></div>`).join('')}</div>` : ''}
+    ${isAdmin() ? `<div class="blk"><h3>الحساب</h3><div class="kv"><span>سعر الشراء</span><span>${S.costs[m.id] ? cash(costOf(m.id)) : `<button type="button" class="link" data-act="cost" data-id="${m.id}">اكتبه</button>`}</span></div><div class="kv"><span>قطع اتشترت</span><span>${cash(partsOf(m.id))}</span></div>${extraOf(m.id) ? `<div class="kv"><span>مصروفات مربوطة بيه</span><span>${cash(extraOf(m.id))}</span></div>` : ''}${missOf(m.id) ? `<div class="kv"><span>قطع لسه هتتشترى (متوقع)</span><span>${cash(missOf(m.id))}</span></div>` : ''}<div class="kv"><b>صرفت عليه</b><b>${cash(own + extraOf(m.id))}</b></div>${o || m.price ? `<div class="kv"><b>${m.group === 'sold' ? 'صافي الربح' : 'الربح المتوقع'}</b><b class="${(o ? o.price - N(o.shipCost) : m.price) - own - missOf(m.id) - extraOf(m.id) < 0 ? 'neg' : 'pos'}">${cash((o ? o.price - N(o.shipCost) : m.price) - own - missOf(m.id) - extraOf(m.id))}</b></div>` : ''}</div>` : ''}
+    ${(m.log || []).length ? `<details class="blk"><summary><b>السجل</b></summary>${[...m.log].reverse().map(x => `<div class="kv small"><span>${esc(x.t)}${x.by ? '، ' + esc(x.by) : ''}</span><span class="muted">${dshow(x.at)}</span></div>`).join('')}</details>` : ''}`;
+}
+function showMixer(id) { const m = S.mixers[id]; if (!m) return; const old = $('#mx'); if (old) old.closest('dialog').close(); openMixer = id; ask({ title:esc(mName(m)), body:'<div id="mx"></div>', ok:'' }).then(() => { if (openMixer === id) openMixer = null; }); drawMixer(); }
+const upd = (m, data, t, msg) => save([['update', 'mixers/' + m.id, { ...data, log:logged(m, t) }]], msg);
+
+// ── الحجز ──
+let qpCities = null;
+async function loadCities() { if (qpCities || demo || !S.settings.worker) return; try { const x = await api('cities'); qpCities = { list:x.list, kg:x.extraKg || 0 }; } catch (e) { toast('مدن QP ما اتحملتش: ' + e.message, true); } }
+const shipEst = (city, w) => { const c = qpCities && qpCities.list.find(x => x.n === city); return c && c.p ? c.p + qpCities.kg * Math.max(0, Math.ceil(w || 1) - 1) : null; };
+async function reserveForm(m) {
+  await loadCities(); const o = m.order || {}, own = costOf(m.id) + partsOf(m.id) + missOf(m.id), list = qpCities ? qpCities.list.map(c => c.n) : GOVS; if (o.city && !list.includes(o.city)) list.unshift(o.city); let touched = !!m.order;
+  const d = await ask({ title:(m.order ? 'تعديل طلب ' : 'حجز ') + esc(mName(m)), ok:m.order ? 'احفظ الطلب' : 'احجزه',
+    body:`${m.stage === 'repair' ? '<div class="warn">الخلاط لسه تحت الإصلاح.</div>' : ''}${inp('name', 'اسم العميل', o.name, 'maxlength="80"')}<div class="two"><div>${inp('phone', 'الموبايل', o.phone, 'type="tel" dir="ltr"')}</div><div>${inp('phone2', 'رقم تاني (اختياري)', o.phone2, 'type="tel" dir="ltr"')}</div></div>${sel('city', 'المحافظة', ['', ...list], o.city || '')}<label for="i_address">العنوان بالتفصيل</label><textarea id="i_address" name="address" maxlength="250" placeholder="المنطقة، الشارع، رقم العمارة والدور، وعلامة مميزة">${esc(o.address)}</textarea>
+      <div class="two"><div>${inp('price', 'المطلوب من العميل كله', o.price || m.price || '', num)}</div><div>${inp('deposit', 'عربون دفعه', o.deposit || '', num)}</div></div><div id="cod" class="hint"></div>
+      <label>التوصيل</label>${seg('via', [['qp', 'QP Express'], ['self', 'توصيل بإيدنا']], o.via || 'qp')}<div class="two"><div>${inp('weight', 'الوزن بالكيلو', o.weight || 3, num)}</div><div>${inp('shipCost', 'تكلفة الشحن علينا', o.shipCost == null ? '' : o.shipCost, num)}</div></div><p class="hint">تكلفة الشحن بتتخصم من الربح لوحدها، متسجلهاش تاني في المصروفات.</p>${inp('notes', 'ملاحظات للمندوب', o.notes, 'maxlength="150"')}`,
+    live(v, f, e) { if (e && e.target.name === 'shipCost') touched = true; if (!touched && v.via === 'qp') { const p = shipEst(v.city, N(v.weight)); if (p) f.shipCost.value = p; } const pr = N(v.price), net = pr - N(v.shipCost) - own; $('#cod', f).innerHTML = pr ? `المندوب هيحصّل ${cash(pr - N(v.deposit))}${isAdmin() ? `، والربح المتوقع <b class="${net < 0 ? 'neg' : 'pos'}">${cash(net)}</b>${S.costs[m.id] ? '' : ' (من غير سعر الشراء)'}` : ''}` : ''; },
+    check(v) { if (!v.name) return 'اكتب اسم العميل.'; if (!okPhone(phoneOf(v.phone))) return 'رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'; if (v.phone2 && !okPhone(phoneOf(v.phone2))) return 'الرقم التاني مش مظبوط.'; if (!v.city) return 'اختار المحافظة.'; if (v.address.length < 8) return 'اكتب العنوان بالتفصيل عشان المندوب يوصل.'; if (['price', 'deposit', 'weight', 'shipCost'].some(k => badNum(v[k]))) return 'فيه رقم مكتوب غلط.'; if (!(N(v.price) > 0)) return 'اكتب المبلغ المطلوب من العميل.'; if (N(v.deposit) > N(v.price)) return 'العربون أكبر من المبلغ كله.'; if (!(N(v.weight) > 0)) return 'اكتب الوزن.'; } });
+  if (!d) return; const dep = N(d.deposit);
+  // محاولة شحن قديمة نتيجتها مش معروفة: نلغيها قبل ما بيانات الطلب تتغيّر
+  if (m.qp && m.qp.ref) { let ok = false; await doing(async () => { await api('stop', { ref:m.qp.ref }); ok = true; }); if (!ok) return; }
+  upd(m, { group:'reserved', stage:'prep', qp:null, order:{ name:d.name, phone:phoneOf(d.phone), phone2:d.phone2 ? phoneOf(d.phone2) : '', city:d.city, address:d.address, price:N(d.price), deposit:dep, depositAt:dep ? (dep === o.deposit && o.depositAt) || Date.now() : null, shipCost:N(d.shipCost), weight:N(d.weight), via:d.via, notes:d.notes, at:o.at || Date.now(), was:o.was || m.stage } }, m.order ? 'الطلب اتعدل' : 'اتحجز لـ' + d.name, m.order ? 'الطلب اتعدل' : 'اتحجز');
+}
+// إلغاء حجز أو مرتجع: الخلاط بيرجع متاح في الحالتين
+async function giveBack(m, k) {
+  const o = m.order, ret = k === 'return', d = await ask({ title:ret ? 'مرتجع: ' + esc(mName(m)) : 'إلغاء حجز ' + esc(mName(m)), ok:ret ? 'سجّل المرتجع' : 'إلغي الحجز',
+    body:`<p>الخلاط هيرجع «متاح»${m.group === 'sold' ? '، والبيعة هتتشال من الربح. اعمل كده لو رجّعت للعميل فلوسه' : ''}.</p>${ret ? `<label>حالته دلوقتي</label>${seg('stage', [['ready', 'سليم، يتباع تاني'], ['repair', 'محتاج شغل']], 'ready')}${inp('text', 'إيه اللي محتاجه؟ (لو محتاج شغل)', '', 'maxlength="100"')}${inp('loss', 'الشحن اللي خسرناه', N(o.shipCost) || '', num)}<p class="hint">في QP المرتجع بيتحسب عليه شحن. بيتخصم من الربح والسيولة.</p>` : ''}${o.deposit ? `<label>العربون (${cash(o.deposit)})</label>${seg('dep', [['back', 'رجّعته للعميل'], ['kept', 'فضل معانا']], 'back')}` : ''}`,
+    check(v) { if (ret && badNum(v.loss)) return 'مبلغ الشحن مكتوب غلط.'; if (v.stage === 'repair' && !v.text) return 'اكتب إيه اللي محتاجه.'; } });
+  if (!d) return; const stage = ret ? d.stage : o.was || 'ready', faults = d.stage === 'repair' ? [...(m.faults || []), { id:newId(), text:d.text, done:false }] : m.faults;
+  upd(m, { group:'avail', stage, order:null, qp:null, soldAt:null, collectedAt:null, faults, closed:[...(m.closed || []), { k, at:Date.now(), name:o.name, loss:ret ? N(d.loss) : 0, kept:d.dep === 'kept' ? o.deposit : 0 }] }, ret ? 'مرتجع من ' + o.name : 'اتلغى حجز ' + o.name, 'الخلاط بقى متاح');
+}
+
+// ── المشتريات ──
+async function buyForm(type, p) {
+  const ex = type === 'expense', locked = p && p.status === 'bought' && !isAdmin(), byFault = p && p.mixerId && p.id.startsWith(p.mixerId + '_');
+  if (locked) return ask({ title:esc(p.name), ok:'', body:`<div class="kv"><span>المبلغ</span><span>${cash(p.price * p.qty)}</span></div><div class="kv"><span>التاريخ</span><span>${dshow(p.boughtAt)}</span></div>${p.mixerId ? `<div class="kv"><span>لخلاط</span><span>${esc(mName(S.mixers[p.mixerId]))}</span></div>` : ''}${p.note ? `<div class="kv"><span>ملاحظة</span><span>${esc(p.note)}</span></div>` : ''}<p class="hint">تعديل اللي اتشترى عند الأدمن بس.</p>` });
+  const d = await ask({ title:p ? 'تعديل ' + esc(p.name) : ex ? 'مصروف جديد' : 'قطعة جديدة', ok:p ? 'احفظ' : ex ? 'سجّل المصروف' : 'ضيف القطعة', extra:p ? '<button type="button" class="btn bad" data-x="del">امسح</button>' : '',
+    body:ex ? `${sel('name', 'النوع', [...new Set([...CATS, ...(p ? [p.name] : [])])], p ? p.name : 'تغليف')}<div id="shipHint" class="warn" hidden>شحن الطلبات بيتخصم لوحده من كل طلب. سجّل هنا أي شحن تاني بس، زي شحن خلاط اشتريته.</div><div class="two"><div>${inp('price', 'المبلغ', p ? p.price : '', num)}</div><div>${dateI('date', 'التاريخ', p && p.boughtAt)}</div></div>${sel('mixerId', 'مربوط بخلاط؟', mixOpts(p && p.mixerId), p ? p.mixerId || '' : '')}${inp('note', 'ملاحظة', p ? p.note : '', 'maxlength="120"')}<p class="hint">المصروف بيتخصم من الربح والسيولة على طول.</p>`
+      : `<div class="two"><div>${inp('name', 'القطعة', p ? p.name : '', 'maxlength="60" placeholder="ماتور"')}</div><div>${inp('spec', 'نوعها', p ? p.spec : '', 'maxlength="60" placeholder="500 وات"')}</div><div>${inp('price', 'سعر الواحدة', p && p.price ? p.price : '', num)}</div><div>${inp('qty', 'العدد', p ? p.qty : 1, num)}</div></div>${byFault ? `<p class="hint">مربوطة بعيب في ${esc(mName(S.mixers[p.mixerId]))}</p>` : sel('mixerId', 'لأنهي خلاط؟', mixOpts(p && p.mixerId), p ? p.mixerId || '' : '')}<label>الحالة</label>${seg('status', [['needed', 'محتاج أشتريها'], ['bought', 'اشتريتها']], p ? p.status : 'needed')}${dateI('date', 'تاريخ الشراء', p && p.boughtAt)}${inp('note', 'ملاحظة', p ? p.note : '', 'maxlength="120"')}`,
+    live(v, f) { if (ex) $('#shipHint', f).hidden = v.name !== 'شحن'; else { const s = v.status === 'bought'; f.date.hidden = !s; $('label[for=i_date]', f).hidden = !s; } },
+    check(v) { if (v.x) return; if (!v.name) return 'اكتب اسم القطعة.'; if (badNum(v.price) || badNum(v.qty || '1')) return 'فيه رقم مكتوب غلط.'; if ((ex || v.status === 'bought') && !(N(v.price) > 0)) return 'اكتب المبلغ.'; if (!ex && !(N(v.qty) > 0)) return 'العدد لازم يبقى 1 أو أكتر.'; } });
+  if (!d) return;
+  if (d.x === 'del') { if (await sure('امسح ' + esc(p.name), p.status === 'bought' ? 'المبلغ هيرجع للسيولة كأنه ما اتصرفش.' : 'هتتشال من قايمة المشتريات.', 'امسح', true)) save([['del', 'purchases/' + p.id]], 'اتمسح'); return; }
+  const bought = ex || d.status === 'bought', v = { type, name:d.name, spec:d.spec || '', price:N(d.price), qty:ex ? 1 : N(d.qty), mixerId:byFault ? p.mixerId : d.mixerId || null, status:bought ? 'bought' : 'needed', boughtAt:bought ? (p && p.boughtAt && dkey(p.boughtAt) === d.date ? p.boughtAt : fromDate(d.date)) : null, note:d.note };
+  if (p) return save([['update', 'purchases/' + p.id, v]], 'اتحفظ');
+  const m = S.mixers[v.mixerId], ops = []; let id = newId();
+  // قطعة مربوطة بخلاط بتتسجل كمان كعيب عليه، عشان تبان في الكارت بتاعه
+  if (!ex && m) { const f = { id:newId(), text:'محتاج ' + v.name + (v.spec ? ' ' + v.spec : ''), done:false }; id = `${m.id}_${f.id}`; ops.push(['update', 'mixers/' + m.id, { faults:[...(m.faults || []), f], ...(m.stage === 'ready' ? { stage:'repair' } : {}), log:logged(m, 'اتضاف: ' + f.text) }]); }
+  save([...ops, ['set', 'purchases/' + id, { ...v, at:Date.now(), by:who() }]], ex ? 'المصروف اتسجل' : bought ? 'القطعة اتسجلت' : 'اتضافت لقايمة المشتريات');
+}
+async function boughtForm(ids) {
+  const l = ids.split(',').map(i => S.purchases[i]).filter(p => p && p.status === 'needed'); if (!l.length) return; const n = l.reduce((a, p) => a + p.qty, 0);
+  const d = await ask({ title:`اشتريت ${esc(l[0].name)} ${esc(l[0].spec || '')}${n > 1 ? ` ×${fmt(n)}` : ''}`, ok:'سجّل الشراء', body:`${l.map(p => `<div class="kv"><span>${p.mixerId ? esc(mName(S.mixers[p.mixerId])) : 'للمخزن'}</span><span>×${fmt(p.qty)}</span></div>`).join('')}<div class="two"><div>${inp('price', 'سعر الواحدة الفعلي', Math.max(...l.map(p => p.price)) || '', num)}</div><div>${dateI('date', 'التاريخ')}</div></div><p class="hint" id="tot"></p>`, live(v, f) { $('#tot', f).innerHTML = `هيتخصم من السيولة ${cash(N(v.price) * n)}`; }, check(v) { if (badNum(v.price) || !(N(v.price) > 0)) return 'اكتب سعر الواحدة.'; } });
+  if (d) save(l.map(p => ['update', 'purchases/' + p.id, { status:'bought', price:N(d.price), boughtAt:fromDate(d.date), by:who() }]), 'الشراء اتسجل');
+}
+
+// ── المساهمين ──
+async function sharesForm() {
+  const c = calc(), on = Object.values(c.ppl).filter(p => !p.off), first = !(S.partners.sets || []).length; let i = 0;
+  const line = p => { const k = i++; return `<div class="fault" style="display:flex;gap:8px;align-items:end"><input type="hidden" name="id_${k}" value="${p ? p.id : newId()}"><div style="flex:1"><label for="n${k}" style="margin-top:0">الاسم</label><input id="n${k}" name="n_${k}" value="${esc(p ? p.name : '')}" maxlength="50" autocomplete="off"></div><div style="width:88px"><label for="p${k}" style="margin-top:0">النسبة %</label><input id="p${k}" name="p_${k}" value="${p ? c.pct[p.id] || 0 : ''}" ${num}></div><button type="button" class="btn bad" data-rm aria-label="احذف المساهم">احذف</button></div>`; };
+  const rows = d => Object.keys(d).filter(k => /^id_\d+$/.test(k)).map(k => { const j = k.slice(3); return { id:d[k], name:d['n_' + j], pct:d['p_' + j] }; }), tot = d => r2(rows(d).reduce((a, r) => a + N(r.pct), 0));
+  const pr = ask({ title:'المساهمين والنسب', body:`<div id="shs">${(on.length ? on : [null]).map(line).join('')}</div><div class="acts"><button type="button" class="btn sm" data-add>ضيف مساهم</button><button type="button" class="btn sm" data-eq>قسّم بالتساوي</button></div><p id="sum"></p>${first ? '' : `<label>النسب الجديدة تتطبق على</label>${seg('from', [['now', 'الأرباح من دلوقتي'], ['all', 'كل الأرباح من الأول']], 'now')}<p class="hint">«من دلوقتي» بتسيب الأرباح القديمة متقسمة زي ما هي.</p>`}`,
+    live(d, f) { const s = tot(d); $('#sum', f).innerHTML = Math.abs(s - 100) < .01 ? '<b class="pos">المجموع 100%</b>' : `<b class="neg">المجموع ${fmt(s)}%، ${s < 100 ? 'فاضل ' + fmt(100 - s) : 'زيادة ' + fmt(s - 100)}%</b>`; },
+    check(d) { const r = rows(d); if (!r.length) return 'لازم يبقى فيه مساهم واحد على الأقل.'; if (r.some(x => !x.name)) return 'فيه مساهم من غير اسم.'; if (r.some(x => x.pct === '' || badNum(x.pct))) return 'فيه نسبة ناقصة أو مكتوبة غلط.'; if (new Set(r.map(x => norm(x.name))).size < r.length) return 'فيه اسمين زي بعض.'; if (Math.abs(tot(d) - 100) > .01) return 'مجموع النسب لازم يبقى 100%.'; } });
+  const dlg = $$('dialog').pop(), poke = () => $('form', dlg).dispatchEvent(new Event('input'));
+  dlg.addEventListener('click', e => { if (e.target.closest('[data-add]')) { $('#shs', dlg).insertAdjacentHTML('beforeend', line()); poke(); } const x = e.target.closest('[data-rm]'); if (x) { const p = c.ppl[$('input', x.parentNode).value]; if (p && Math.abs(p.balance) >= 1) toast(`${p.name} ليه رصيد ${fmt(p.balance)} ج. هيفضل ظاهر لحد ما يتصفّى.`); x.parentNode.remove(); poke(); } if (e.target.closest('[data-eq]')) { const l = $$('[name^=p_]', dlg), v = Math.floor(1e4 / l.length) / 100; l.forEach((el, k) => el.value = k ? v : r2(100 - v * (l.length - 1))); poke(); } });
+  const d = await pr; if (!d) return; const people = {}, pct = {};
+  for (const [id, x] of Object.entries(S.partners.people || {})) people[id] = { ...x, off:true };
+  for (const r of rows(d)) { people[r.id] = { name:r.name, off:false }; pct[r.id] = N(r.pct); }
+  const all = first || d.from === 'all', last = (S.partners.sets || [])[(S.partners.sets || []).length - 1], same = last && JSON.stringify(Object.entries(last.pct).sort()) === JSON.stringify(Object.entries(pct).sort());
+  save([['set', 'finance/partners', { people, sets:all ? [{ from:0, pct }] : same ? S.partners.sets : [...S.partners.sets, { from:Date.now(), pct }] }]], 'النسب اتحفظت');
+}
+async function moveForm(type, v) {
+  const c = calc(), ppl = Object.values(c.ppl).filter(p => !p.off || (v && v.partnerId === p.id) || Math.abs(p.balance) >= 1); if (!ppl.length) { toast('ضيف المساهمين الأول'); return sharesForm(); } const out = type === 'draw';
+  const d = await ask({ title:out ? 'سحب' : 'رأس مال', ok:out ? 'سجّل السحب' : 'سجّل رأس المال', extra:v ? '<button type="button" class="btn bad" data-x="del">امسح</button>' : '', body:`${sel('partnerId', 'المساهم', ppl.map(p => [p.id, p.name]), v ? v.partnerId : ppl[0].id)}<div class="two"><div>${inp('amount', 'المبلغ', v ? v.amount : '', num)}</div><div>${dateI('date', 'التاريخ', v && v.at)}</div></div>${inp('note', 'ملاحظة', v ? v.note : '', 'maxlength="120"')}<div id="mw"></div>`,
+    live(x, f) { const p = c.ppl[x.partnerId], a = N(x.amount) - (v && v.type === 'draw' && v.partnerId === x.partnerId ? v.amount : 0), w = []; if (out && a > 0) { if (a > c.cash) w.push(`السيولة ${cash(c.cash)} بس، والسحب ده هيخليها بالسالب.`); if (p && a > p.balance) w.push(`رصيد ${esc(p.name)} ${cash(p.balance)}، يعني بيسحب أكتر من حقه.`); } $('#mw', f).innerHTML = w.map(t => `<div class="warn bad">${t}</div>`).join(''); }, check(x) { if (badNum(x.amount) || !(N(x.amount) > 0)) return 'اكتب المبلغ.'; } });
+  if (!d) return;
+  if (d.x === 'del') { if (await sure('امسح الحركة', 'هتتشال من السيولة ومن رصيد المساهم.', 'امسح', true)) save([['del', 'moves/' + v.id]], 'اتمسحت'); return; }
+  save([['set', 'moves/' + (v ? v.id : newId()), { type, partnerId:d.partnerId, amount:N(d.amount), at:v && dkey(v.at) === d.date ? v.at : fromDate(d.date), note:d.note }]], out ? 'السحب اتسجل' : 'رأس المال اتسجل');
+}
+
+// ═══════════════ QP Express ═══════════════
+async function api(path, body, raw) {
+  if (demo) return demoApi(path, body || {}); const u = (S.settings.worker || '').replace(/\/+$/, ''); if (!u) throw new Error('الربط مع QP لسه ما اتعملش. الأدمن يحط رابط السيرفر من «حسابي».');
+  let r; try { r = await fetch(u + '/api/' + path, { method:'POST', body:JSON.stringify(body || {}), headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + await firebase.auth().currentUser.getIdToken() } }); } catch (e) { throw new Error('مفيش اتصال بسيرفر الشحن'); }
+  if (raw && r.ok) return r.blob(); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'السيرفر رد بـ' + r.status); return j;
+}
+async function demoApi(p, b) { if (p === 'ship') return { ref:b.ref, serial:String(9000000 + Math.floor(Math.random() * 1e5)), st:1, cost:null }; if (p === 'track') return { list:b.refs.map(ref => { const m = Object.values(S.mixers).find(x => x.qp && x.qp.ref === ref); return { ref, serial:m.qp.serial, st:Math.min(3, m.qp.st + 1), cost:null }; }) }; if (p === 'stop') return { ok:true }; throw new Error('مش متاحة في التجربة'); }
+let busy = false;
+const doing = async f => { if (busy) return toast('استنى، فيه عملية شغالة'); busy = true; $('#net').textContent = 'بيكلّم QP…'; try { return await f(); } catch (e) { toast(e.message, true); } finally { busy = false; netShow(); } };
+async function shipQp(m) {
+  const o = m.order, cod = o.price - o.deposit;
+  if (!await sure('تسجيل الشحنة عند QP', `${esc(mName(m))} لـ${esc(o.name)}، ${esc(o.city)}.<br>المندوب هيحصّل ${cash(cod)}، والوزن ${fmt(o.weight)} كيلو.<br><br>هيتكتب على البوليصة إنه خلاط مجدد.`, 'سجّل الشحنة')) return;
+  // نفس الرقم مع كل محاولة لنفس الطلب، فلو النت قطع الشحنة مش بتتكرر
+  await doing(async () => { const ref = m.qp && m.qp.ref || `K-${m.id}-${newId().slice(0, 6)}`; if (!m.qp) await DB.commit([['update', 'mixers/' + m.id, { qp:{ ref, serial:null, st:null } }]]);
+    const x = await api('ship', { ref, name:o.name, phone:o.phone, phone2:o.phone2, city:o.city, address:o.address, cod, weight:o.weight, notes:o.notes, desc:`خلاط ${m.name} مجدد` }), cur = S.mixers[m.id];
+    upd(cur, { stage:'ship', qp:{ ref, serial:x.serial, st:x.st || 1 }, order:{ ...cur.order, ...(x.cost != null ? { shipCost:x.cost } : {}) } }, 'شحنة QP ' + x.serial, 'الشحنة اتسجلت: ' + x.serial); });
+}
+async function track(ids, quiet) {
+  const l = Object.values(S.mixers).filter(m => m.stage === 'ship' && m.qp && m.qp.serial && (!ids || ids.includes(m.id))); if (!l.length) return; let ch = 0;
+  const go = async () => { for (let i = 0; i < l.length; i += 35) for (const x of (await api('track', { refs:l.slice(i, i + 35).map(m => m.qp.ref) })).list) {
+    const m = Object.values(S.mixers).find(y => y.qp && y.qp.ref === x.ref); if (!m || m.stage !== 'ship') continue; if (x.gone) { toast(`${mName(m)}: الشحنة مش موجودة عند QP`, true); continue; }
+    const cost = x.cost != null ? x.cost : m.order.shipCost; if (x.st === m.qp.st && cost === m.order.shipCost) continue; ch++;
+    const data = { qp:{ ...m.qp, st:x.st }, order:{ ...m.order, shipCost:cost } }; if (x.st === 3) Object.assign(data, { group:'sold', stage:'sold', soldAt:Date.now() });
+    upd(m, data, 'QP: ' + QPST[x.st], x.st === 3 ? `${mName(m)} اتسلّم` : ''); }
+    if (!quiet) toast(ch ? 'الحالات اتحدثت' : 'مفيش جديد عند QP'); };
+  if (quiet) { if (busy) return; try { await go(); } catch (e) { console.warn(e); } } else await doing(go);
+}
+setInterval(() => { if (S.me && !demo && !document.hidden && !locked && S.settings.worker) track(null, true); }, 15 * 6e4);
+
+// ═══════════════ الأوامر ═══════════════
+const M = f => id => { const m = S.mixers[id]; if (m) return f(m); };
+const ACT = {
+  tab(id) { UI.tab = id; UI.month = ''; render(); scrollTo(0, 0); }, filter(id) { UI.tab = 'mixers'; UI.f = id; UI.q = ''; render(); }, pf(id) { UI.pf = id; render(); },
+  mixerNew:() => mixerForm(), mixerEdit:M(mixerForm), mixer:showMixer,
+  ready:M(async m => { const f = (m.faults || []).filter(x => !x.done), nd = needed().filter(p => p.mixerId === m.id); if ((f.length || nd.length) && !await sure('تم الإصلاح', `${f.length ? `لسه فيه ${f.length === 1 ? 'عيب' : f.length + ' عيوب'} من غير علامة: ${esc(f.map(x => x.text).join('، '))}.` : ''}${nd.length ? ` وفيه قطع لسه في المشتريات: ${esc(nd.map(p => p.name).join('، '))}.` : ''}<br>لو كمّلت، العيوب هتتعلّم إنها خلصت.`, 'أيوه، خلص')) return; upd(m, { stage:'ready', faults:(m.faults || []).map(x => ({ ...x, done:true })) }, 'تم الإصلاح', 'بقى جاهز للبيع'); }),
+  unready:M(m => upd(m, { stage:'repair' }, 'رجع تحت الإصلاح', 'رجع تحت الإصلاح')), reserve:M(reserveForm), cancel:M(async m => { if (m.qp && m.qp.ref) { let ok = false; await doing(async () => { await api('stop', { ref:m.qp.ref }); ok = true; }); if (!ok) return; } return giveBack(m, 'cancel'); }), return:M(m => giveBack(m, 'return')),
+  go:M(m => upd(m, { stage:'ship' }, 'خرج للتوصيل', 'خرج للتوصيل')), ship:M(shipQp),
+  unship:M(async m => { if (m.qp && m.qp.serial) { if (!await sure('إلغاء الشحنة', `هتتلغي من عند QP (${esc(m.qp.serial)}) والخلاط يرجع «بيتجهز».`, 'إلغي الشحنة', true)) return; await doing(async () => { await api('stop', { ref:m.qp.ref }); upd(m, { stage:'prep', qp:null }, 'الشحنة اتلغت', 'الشحنة اتلغت'); }); } else upd(m, { stage:'prep' }, 'رجع يتجهز', 'رجع «بيتجهز»'); }),
+  delivered:M(async m => { if (await sure('اتسلّم للعميل', `${esc(mName(m))} هيبقى «متباع»${isAdmin() ? '، والربح هيتحسب. الفلوس هتستنى لحد ما تأكد إنها وصلت' : ''}.`, 'أيوه، اتسلّم')) upd(m, { group:'sold', stage:'sold', soldAt:Date.now() }, 'اتسلّم', 'اتباع'); }),
+  collect:M(async m => { const o = m.order, d = await ask({ title:'الفلوس وصلت', ok:'دخّلها السيولة', body:`<div class="kv"><span>المبلغ من العميل</span><span>${cash(o.price - N(o.deposit))}</span></div>${inp('shipCost', 'الشحن اللي اتخصم فعلاً', o.shipCost, num)}${dateI('date', 'وصلت يوم')}<p id="net2" style="margin-top:10px"></p>`, live(v, f) { $('#net2', f).innerHTML = `هيدخل السيولة <b>${cash(o.price - N(o.deposit) - N(v.shipCost))}</b>`; }, check(v) { if (badNum(v.shipCost)) return 'مبلغ الشحن مكتوب غلط.'; } }); if (d) upd(m, { collectedAt:fromDate(d.date), order:{ ...o, shipCost:N(d.shipCost) } }, 'الفلوس وصلت', 'دخلت السيولة'); }),
+  cost:M(async m => { const d = await ask({ title:'سعر شراء ' + esc(mName(m)), body:`${inp('buy', 'اشتريته بكام؟', '', num)}${dateI('date', 'تاريخ الشراء', m.at)}`, check(v) { if (v.buy === '' || badNum(v.buy)) return 'اكتب السعر.'; } }); if (d) save([['set', 'costs/' + m.id, { buy:N(d.buy), at:fromDate(d.date) }]], 'سعر الشراء اتحفظ'); }),
+  scrap:M(async m => { const own = costOf(m.id) + partsOf(m.id), d = await ask({ title:'احذف أو كهّن ' + esc(mName(m)), ok:'كمّل', bad:true, body:`${seg('k', [['scrap', 'ما ينفعش يتصلح'], ['del', 'اتسجل بالغلط']], 'scrap')}<p id="sx" style="margin-top:12px"></p>`, live(v, f) { $('#sx', f).innerHTML = v.k === 'scrap' ? `هيتحسب خسارة ${cash(own)} (الشراء والقطع)، ويفضل في السجل.` : 'هيتمسح هو وسعر شرائه، والقطع الناقصة بتاعته. القطع اللي اتشترت هتتحوّل للمخزن.'; } }); if (!d) return;
+    if (d.k === 'del' && (m.closed || []).some(x => x.loss || x.kept)) return toast('الخلاط ده عليه مصاريف مرتجع أو عربون متسجل، فمينفعش يتمسح. كهّنه بدل كده.', true);
+    const ps = Object.values(S.purchases).filter(p => p.mixerId === m.id), ops = ps.filter(p => p.status === 'needed').map(p => ['del', 'purchases/' + p.id]);
+    if (d.k === 'scrap') return save([...ops, ['update', 'mixers/' + m.id, { group:'scrap', stage:'scrap', scrapAt:Date.now(), log:logged(m, 'اتكهّن') }]], 'اتكهّن');
+    save([...ops, ...ps.filter(p => p.status === 'bought').map(p => ['update', 'purchases/' + p.id, { mixerId:null }]), ['del', 'mixers/' + m.id], ...(S.costs[m.id] ? [['del', 'costs/' + m.id]] : [])], 'اتمسح'); }),
+  track:() => track(), trackOne:id => track([id]),
+  waybill:M(m => { if (busy) return toast('استنى، فيه عملية شغالة'); const w = demo ? null : open('', '_blank'); return doing(async () => { try { const b = await api('waybills', { refs:[m.qp.ref] }, true), u = URL.createObjectURL(new Blob([b], { type:'application/pdf' })); if (w) w.location = u; else { const a = document.createElement('a'); a.href = u; a.download = 'waybill.pdf'; a.click(); } } catch (e) { if (w) w.close(); throw e; } }); }),
+  buyNew:t => buyForm(t), buyEdit:id => S.purchases[id] && buyForm(S.purchases[id].type, S.purchases[id]), bought:boughtForm,
+  async copyList() { const g = {}; needed().forEach(p => { const k = p.name + (p.spec ? ' ' + p.spec : ''); (g[k] = g[k] || []).push(p); }); const t = 'قطع مطلوبة:\n' + Object.entries(g).map(([k, l]) => `- ${k} × ${fmt(l.reduce((a, p) => a + p.qty, 0))}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('القايمة اتنسخت، الصقها على واتساب'); } catch (e) { ask({ title:'القايمة', ok:'', body:`<textarea readonly style="min-height:200px">${esc(t)}</textarea>` }); } },
+  shares:sharesForm, move:t => moveForm(t), moveEdit:id => S.moves[id] && moveForm(S.moves[id].type, S.moves[id]),
+  account, approve:id => save([['update', 'users/' + id, { status:'active' }]], 'اتوافق عليه'), block:id => save([['update', 'users/' + id, { status:'blocked' }]], 'اتوقف'),
+  async worker() { const d = await ask({ title:'رابط سيرفر QP', body:`${inp('u', 'رابط الـWorker من Cloudflare', S.settings.worker, 'type="url" dir="ltr" placeholder="https://….workers.dev"')}<p class="hint">باسورد QP بيتحط في Cloudflare بس، مش هنا.</p>`, check(v) { if (v.u && !/^https:\/\/[\w.-]+\.[a-z]{2,}\/?$/i.test(v.u)) return 'الرابط لازم يبدأ بـ https:// ومن غير حاجة بعد الدومين.'; } }); if (!d) return; qpCities = null; await save([['set', 'meta/settings', { ...S.settings, worker:d.u }]], 'الرابط اتحفظ'); if (d.u && !demo) doing(async () => { S.settings.worker = d.u; const x = await api('status'); toast(x.ok ? 'QP مربوطة وشغالة' : 'السيرفر شغال، بس بيانات QP ناقصة في Cloudflare', !x.ok); }); },
+  backup() { const o = { app:'5lat', at:new Date().toISOString() }; for (const k of ['mixers', 'purchases', 'costs', 'moves', 'partners']) o[k] = S[k]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type:'application/json' })); a.download = `نسخة_الخلاطات_${dkey(Date.now())}.json`; a.click(); toast('النسخة نزلت. فيها أرقام عملاء، متنشرهاش.'); },
+  lockNow() { $$('dialog').forEach(d => d.close()); lock(); }, logout, wipe,
+  demoReset() { DB.reset(); toast('البيانات التجريبية رجعت زي الأول'); }, demoRole() { S.me = { ...S.me, role:isAdmin() ? 'staff' : 'admin' }; demoBar(); render(); }, demoExit() { location.search = ''; },
+  demo() { startDemo(); }, gate(id) { gate(id); }, reload() { location.reload(); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset.id || '', b); });
+document.addEventListener('input', e => { if (e.target.id === 'q') { UI.q = e.target.value; render(); } });
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'mo') { UI.month = t.value; render(); } if (t.id === 'lockMin') { LS.set('lockMin', Number(t.value)); toast('اتحفظ'); }
+  if (t.dataset.fault) { const m = S.mixers[openMixer]; if (m) { const faults = m.faults.map(f => f.id === t.dataset.fault ? { ...f, done:t.checked } : f); upd(m, { faults }, (t.checked ? 'خلص: ' : 'لسه: ') + faults.find(f => f.id === t.dataset.fault).text); if (m.stage === 'repair' && faults.every(f => f.done)) toast('كل العيوب خلصت. اضغط «تم الإصلاح».'); } } });
+
+// ═══════════════ الحساب والدخول (نفس نظام تطبيق العطور: Firebase + قفل تلقائي) ═══════════════
+function account() {
+  const us = Object.entries(S.users).filter(([id]) => id !== S.me.uid), ST = { pending:'مستني موافقة', active:'شغال', blocked:'موقوف' };
+  ask({ title:'حسابي', ok:'', body:`<div class="kv"><span>${esc(S.me.name)}</span><span class="ltr muted">${esc(S.me.email)}</span></div><div class="kv"><span>الصلاحية</span><span>${isAdmin() ? 'أدمن' : 'موظف: الخلاطات والمشتريات'}</span></div>
+    ${isAdmin() ? `<div class="blk"><h3>الموظفين</h3>${us.length ? us.map(([id, u]) => `<div class="row" style="padding-inline:0"><div class="g">${esc(u.name)}<div class="small muted"><span class="ltr">${esc(u.email)}</span>، ${ST[u.status]}</div></div>${u.status !== 'active' ? `<button type="button" class="btn main sm" data-act="approve" data-id="${id}" data-x>وافق</button>` : ''}${u.status !== 'blocked' ? `<button type="button" class="btn bad sm" data-act="block" data-id="${id}" data-x>${u.status === 'pending' ? 'ارفض' : 'وقّفه'}</button>` : ''}</div>`).join('') : '<p class="muted">لما حد يعمل حساب هيظهر هنا وتوافق عليه.</p>'}</div>
+    <div class="blk"><h3>شحن QP Express</h3><p class="small muted">${S.settings.worker ? 'السيرفر متحدد.' : 'لسه مش مربوط.'}</p><button type="button" class="btn sm" data-act="worker" data-x>${S.settings.worker ? 'غيّر رابط السيرفر' : 'اربط QP'}</button></div>
+    <div class="blk"><h3>النسخة الاحتياطية</h3><button type="button" class="btn sm" data-act="backup">نزّل نسخة</button></div>` : ''}
+    <div class="blk"><h3>الجهاز ده</h3><label for="lockMin">قفل تلقائي بعد</label><select id="lockMin">${[0, 15, 30, 60, 120].map(v => `<option value="${v}"${v === LS.get('lockMin', 30) ? ' selected' : ''}>${v ? v + ' دقيقة من غير استخدام' : 'مش بيقفل'}</option>`).join('')}</select><div class="acts">${demo ? '' : '<button type="button" class="btn sm" data-act="lockNow">اقفل دلوقتي</button><button type="button" class="btn sm" data-act="logout" data-x>تسجيل خروج</button><button type="button" class="btn sm bad" data-act="wipe" data-x>خروج ومسح بيانات الجهاز</button>'}</div></div>` });
+}
+function fbErr(e) {
+  const c = String(e && e.code || '');
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return 'الإيميل أو الباسورد غلط.';
+  for (const [k, t] of [['email-already-in-use', 'الإيميل ده عليه حساب. سجّل دخول.'], ['weak-password', 'الباسورد ضعيف، خليه 8 حروف أو أكتر.'], ['invalid-email', 'الإيميل مكتوب غلط.'], ['too-many-requests', 'محاولات كتير، استنى شوية وجرّب تاني.'], ['network-request-failed', 'مفيش نت.'], ['unavailable', 'مفيش اتصال بالسحابة دلوقتي.'], ['api-key', 'إعدادات Firebase في config.js غلط.'], ['operation-not-allowed', 'الدخول بالإيميل مش مفعّل في Firebase Authentication.'], ['user-disabled', 'الحساب ده متوقف.'], ['permission-denied', 'السحابة رفضت العملية. حسابك مالوش صلاحية ليها.'], ['resource-exhausted', 'الحصة المجانية اليومية خلصت، هترجع بكرة.']]) if (c.includes(k)) return t;
+  return (e && e.message) || 'حصل خطأ غير معروف';
+}
+let gateView = '', locked = false, subs = [], fuser = null, joining = null;
+const pw = (k, t, a) => `<label for="i_${k}">${t}</label><input type="password" id="i_${k}" name="${k}" autocomplete="${a}" dir="ltr" required>`;
+const em = v => `<label for="i_email">الإيميل</label><input type="email" id="i_email" name="email" autocomplete="username" dir="ltr" value="${esc(v || '')}" required>`;
+function gate(v, info) {
+  gateView = v; document.body.classList.remove('in'); const J = jug(v === 'load' ? .3 : .7, 'var(--mango)'), er = '<div class="err" role="alert"></div>', out = '<button type="button" class="link" data-act="logout">تسجيل خروج</button>';
+  $('#gcard').innerHTML = J + ({
+    load:() => '<h1>ورشة الخلاطات</h1><p>بيتأكد من تسجيل الدخول…</p>',
+    login:() => `<h1>تسجيل الدخول</h1><form data-form="login">${em()}${pw('pass', 'الباسورد', 'current-password')}${er}<button class="btn main">دخول</button></form><button type="button" class="link" data-act="gate" data-id="join">مالكش حساب؟ اعمل حساب</button><button type="button" class="link" data-reset>نسيت الباسورد؟</button>`,
+    join:() => `<h1>حساب جديد</h1><p>أول واحد يسجّل بيبقى الأدمن، واللي بعده بيستنى موافقته.</p><form data-form="join">${inp('name', 'اسمك', '', 'maxlength="60" required')}${em()}${pw('pass', 'الباسورد (8 حروف أو أكتر)', 'new-password')}${er}<button class="btn main">اعمل الحساب</button></form><button type="button" class="link" data-act="gate" data-id="login">عندك حساب؟ سجّل دخول</button>`,
+    wait:() => `<h1>مستني موافقة الأدمن</h1><p>حسابك اتعمل. أول ما الأدمن يوافق، الصفحة هتفتح لوحدها.</p><p class="ltr" style="display:block">${esc(info)}</p>${out}`,
+    blocked:() => `<h1>الحساب ده موقوف</h1><p>كلّم الأدمن لو ده غلط.</p>${out}`,
+    rules:() => `<h1>قواعد Firestore ناقصة</h1><p>الدخول شغال، بس قاعدة البيانات رافضة. الصق ملف <b class="ltr">firestore.rules</b> في Firebase واضغط Publish، وبعدها حدّث الصفحة.</p><button type="button" class="btn main" data-act="reload">حدّث الصفحة</button>${out}`,
+    off:() => `<h1>مش قادر يوصل</h1><p>${esc(info || 'اتأكد من النت وجرّب تاني.')}</p><button type="button" class="btn main" data-act="reload">جرّب تاني</button>`,
+    lock:() => `<h1>التطبيق مقفول</h1><p class="ltr" style="display:block">${esc(info)}</p><form data-form="unlock">${pw('pass', 'الباسورد', 'current-password')}${er}<button class="btn main">افتح</button></form>${out}`,
+    setup:() => `<h1>ورشة الخلاطات</h1><p>التطبيق لسه ما اتربطش بقاعدة البيانات. لحد ما يتربط، جرّبه ببيانات وهمية على جهازك.</p><button type="button" class="btn main" data-act="demo">جرّب ببيانات تجريبية</button>`
+  })[v]();
+  const f = $('#gcard input'); if (f) f.focus();
+}
+document.addEventListener('submit', async e => {
+  const f = e.target, k = f.dataset.form; if (!k) return; e.preventDefault(); const d = Object.fromEntries(new FormData(f)), er = $('.err', f), b = $('button', f); er.style.color = ''; er.textContent = ''; b.disabled = true;
+  try {
+    if (k === 'unlock') { if (!await unlock(d.pass)) er.textContent = 'الباسورد غلط.'; }
+    else if (k === 'login') { const c = await firebase.auth().signInWithEmailAndPassword(d.email.trim(), d.pass); await keepHash(d.pass, c.user.uid); }
+    else { if (!d.name.trim()) throw { message:'اكتب اسمك.' }; if (d.pass.length < 8) throw { code:'weak-password' }; joining = d.name.trim(); const c = await firebase.auth().createUserWithEmailAndPassword(d.email.trim(), d.pass); await keepHash(d.pass, c.user.uid); }
+  } catch (x) { joining = k === 'join' ? null : joining; er.textContent = fbErr(x); } finally { b.disabled = false; }
+});
+document.addEventListener('click', async e => { if (!e.target.closest('[data-reset]')) return; const er = $('#gcard .err'), m = $('#i_email').value.trim(); if (!m) { er.textContent = 'اكتب إيميلك الأول، وبعدها دوس «نسيت الباسورد».'; return; } try { await firebase.auth().sendPasswordResetEmail(m); er.style.color = 'var(--cane-ink)'; er.textContent = 'لو الإيميل ده عليه حساب، هيوصلك لينك تغيير الباسورد.'; } catch (x) { er.textContent = fbErr(x); } });
+
+// أول حساب: meta/app ومستند الأدمن بيتكتبوا مع بعض. لو حد سبق، القواعد بترفض وبيتسجل موظف مستني موافقة
+async function profile(u) {
+  const fs = firebase.firestore(), ref = fs.doc('users/' + u.uid); if ((await ref.get()).exists) return;
+  const base = { name:(joining || (u.email || '').split('@')[0]).slice(0, 60), email:u.email, at:Date.now() }; joining = null;
+  if (!(await fs.doc('meta/app').get()).exists) { try { const b = fs.batch(); b.set(fs.doc('meta/app'), { admin:u.uid, at:Date.now() }); b.set(ref, { ...base, role:'admin', status:'active' }); await b.commit(); return; } catch (e) { if (!String(e.code).includes('permission-denied')) throw e; } }
+  await ref.set({ ...base, role:'staff', status:'pending' });
+}
+function stopAll() { subs.forEach(f => f()); subs = []; for (const k of ['mixers', 'purchases', 'costs', 'moves', 'users']) S[k] = {}; S.partners = { people:{}, sets:[] }; S.settings = {}; S.me = null; qpCities = null; Object.assign(UI, { tab:'home', f:'all', q:'', month:'', pf:'all' }); $$('dialog').forEach(d => d.close()); }
+function openApp(me) {
+  subs.slice(1).forEach(f => f()); subs = subs.slice(0, 1); S.me = me; const bad = e => { console.error(e); toast(fbErr(e), true); }; let first = true;
+  for (const c of COLS[me.role]) subs.push(DB.listen(c, o => { S[c] = o; draw(); if (c === 'mixers' && first) { first = false; setTimeout(() => { if (S.me && !demo && S.settings.worker) track(null, true); }, 4000); } }, bad));
+  subs.push(DB.listenDoc('meta/settings', d => { S.settings = d || {}; draw(); }, bad)); if (me.role === 'admin') subs.push(DB.listenDoc('finance/partners', d => { S.partners = d || { people:{}, sets:[] }; draw(); }, bad));
+  if (!locked) document.body.classList.add('in'); render();
+}
+async function onUser(u) {
+  stopAll(); fuser = u; if (!u) { locked = false; return gate('login'); }
+  locked = !!LS.get('lock', null) && idle(); if (locked) gate('lock', u.email); else gate('load');
+  DB = fireStore(firebase.firestore());
+  try { await profile(u); } catch (e) { const den = String(e.code).includes('permission-denied'); if (den) return gate('rules'); if (!String(e.code).includes('unavailable')) return gate('off', fbErr(e)); }
+  if (fuser !== u) return;
+  subs = [DB.listenDoc('users/' + u.uid, d => {
+    if (!d) return gate('off', 'أول فتح على الجهاز ده محتاج نت.'); const me = { ...d, uid:u.uid };
+    if (d.status === 'active') { if (!S.me || S.me.role !== d.role) openApp(me); else S.me = me; }
+    else { const keep = subs[0]; subs = subs.slice(1); stopAll(); subs = [keep]; locked = false; gate(d.status === 'pending' ? 'wait' : 'blocked', d.email); }
+  }, e => gate(String(e.code).includes('permission-denied') ? 'rules' : 'off', fbErr(e)))];
+}
+// 🔒 القفل: بصمة PBKDF2 للباسورد على الجهاز، فالفتح بيشتغل من غير نت
+async function pbk(p, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits']); return [...new Uint8Array(await crypto.subtle.deriveBits({ name:'PBKDF2', salt:new Uint8Array(salt), iterations:150000, hash:'SHA-256' }, k, 256))].join(','); }
+async function keepHash(p, uid) { try { const salt = [...crypto.getRandomValues(new Uint8Array(16))]; LS.set('lock', { uid, salt, h:await pbk(p, salt) }); touch(true); } catch (e) { console.warn(e); } }
+let lastT = Date.now(), savedT = 0;
+function touch(f) { if (locked) return; lastT = Date.now(); if (f || lastT - savedT > 2e4) { savedT = lastT; LS.set('active', lastT); } }
+const idle = () => { const m = LS.get('lockMin', 30); return m > 0 && Date.now() - Math.max(savedT ? lastT : 0, LS.get('active', 0)) > m * 6e4; };
+function lock() { if (locked || !fuser || !S.me) return; locked = true; $$('dialog').forEach(d => d.close()); gate('lock', fuser.email); }
+async function unlock(p) {
+  const s = LS.get('lock', null); let ok = false;
+  if (s && fuser && s.uid === fuser.uid) ok = await pbk(p, s.salt) === s.h;
+  if (!ok && fuser) try { await fuser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(fuser.email, p)); ok = true; await keepHash(p, fuser.uid); } catch (e) { if (!/credential|password/.test(String(e.code))) throw e; }
+  if (ok) { locked = false; touch(true); if (S.me) { document.body.classList.add('in'); render(); } else gate('load'); } return ok;
+}
+['pointerdown', 'keydown', 'scroll'].forEach(k => addEventListener(k, () => touch(), { passive:true }));
+const checkIdle = () => { if (S.me && !demo && idle()) lock(); }; setInterval(checkIdle, 3e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle(); });
+async function logout() { LS.del('lock'); locked = false; stopAll(); await firebase.auth().signOut(); }
+async function wipe() {
+  if (!navigator.onLine) return toast('محتاج نت عشان نتأكد إن كل حاجة اترفعت الأول.', true);
+  if (!await sure('خروج ومسح بيانات الجهاز', 'بياناتك في السحابة سليمة، وهترجع لما تدخل تاني.', 'اخرج وامسح', true)) return;
+  const fs = firebase.firestore(), t = await Promise.race([fs.waitForPendingWrites().then(() => 1), new Promise(r => setTimeout(r, 8000))]); if (!t) return toast('فيه تعديلات لسه ما اترفعتش. جرّب لما النت يبقى أحسن.', true);
+  await logout(); try { await fs.terminate(); await fs.clearPersistence(); } catch (e) { console.warn(e); } ['active', 'lockMin'].forEach(LS.del); location.reload();
+}
+function netShow() { $('#net').textContent = navigator.onLine ? '' : 'من غير نت، هيترفع لما يرجع'; } addEventListener('online', netShow); addEventListener('offline', netShow);
+
+// ═══════════════ التجربة ═══════════════
+function demoSeed() {
+  const D = {}, t = Date.now(), d = n => t - n * 864e5, m = (id, no, name, x) => D['mixers/' + id] = { no, name, price:0, desc:'', faults:[], group:'avail', stage:'repair', order:null, qp:null, soldAt:null, collectedAt:null, scrapAt:null, closed:[], log:[{ at:d(9), by:'تجربة', t:'اتسجل' }], at:d(9), by:'تجربة', ...x }, part = (mid, fid, name, spec, price, b) => D[`purchases/${mid}_${fid}`] = { type:'part', name, spec, price, qty:1, mixerId:mid, status:b ? 'bought' : 'needed', boughtAt:b ? d(b) : null, note:'', at:d(8), by:'تجربة' }, buy = (id, v, n) => D['costs/' + id] = { buy:v, at:d(n) }, F = (id, text, done) => ({ id, text, done:!!done });
+  const ord = (name, city, price, deposit, shipCost, at) => ({ name, phone:'01000000000', phone2:'', city, address:'شارع التجربة، عمارة 5، الدور التاني', price, deposit, depositAt:deposit ? at : null, shipCost, weight:3, via:'qp', notes:'', at, was:'ready' });
+  m('a', 1, 'مولينكس أبيض', { price:900, faults:[F('f1', 'الماتور محروق'), F('f2', 'الجوان بيسرّب', 1)] }); part('a', 'f1', 'ماتور', '500 وات', 220); part('a', 'f2', 'جوان', 'مقاس 8', 15, 3); buy('a', 250, 9);
+  m('b', 2, 'براون أسود', { price:1100, faults:[F('f1', 'الماتور ضعيف')] }); part('b', 'f1', 'ماتور', '500 وات', 220); buy('b', 300, 8);
+  m('c', 3, 'تورنيدو 1.5 لتر', { price:850, stage:'ready', faults:[F('f1', 'سكينة مكسورة', 1)] }); part('c', 'f1', 'سكينة', '4 ريش', 60, 6); buy('c', 200, 12);
+  m('e', 4, 'كينوود', { group:'reserved', stage:'prep', price:1200, order:ord('أحمد سمير', 'الجيزة', 1290, 200, 95, d(1)) }); buy('e', 400, 14);
+  m('g', 5, 'مولينكس أحمر', { group:'reserved', stage:'ship', price:950, order:ord('منى علي', 'الإسكندرية', 1050, 0, 110, d(2)), qp:{ ref:'K-demo-1', serial:'9000001', st:2 } }); buy('g', 260, 15);
+  m('h', 6, 'فيليبس', { group:'sold', stage:'sold', price:1000, order:ord('كريم حسن', 'القاهرة', 1090, 100, 90, d(5)), soldAt:d(3), collectedAt:d(1) }); buy('h', 350, 20);
+  m('i', 7, 'بلاك أند ديكر', { group:'sold', stage:'sold', price:1150, order:ord('سارة محمود', 'الشرقية', 1250, 0, 115, d(4)), soldAt:t - 36e5 }); buy('i', 420, 18);
+  D['purchases/x1'] = { type:'expense', name:'تغليف', spec:'', price:120, qty:1, mixerId:null, status:'bought', boughtAt:d(4), note:'كراتين وفوم', at:d(4), by:'تجربة' }; D['purchases/x2'] = { type:'expense', name:'مواصلات', spec:'', price:80, qty:1, mixerId:null, status:'bought', boughtAt:d(2), note:'', at:d(2), by:'تجربة' };
+  D['finance/partners'] = { people:{ p1:{ name:'الشريك الأول', off:false }, p2:{ name:'الشريك التاني', off:false } }, sets:[{ from:0, pct:{ p1:60, p2:40 } }] };
+  D['moves/m1'] = { type:'cap', partnerId:'p1', amount:2500, at:d(25), note:'' }; D['moves/m2'] = { type:'cap', partnerId:'p2', amount:1500, at:d(25), note:'' }; D['moves/m3'] = { type:'draw', partnerId:'p1', amount:200, at:d(1), note:'' };
+  return D;
+}
+function demoBar() { const b = $('#demoBar'); b.hidden = false; b.innerHTML = `<span style="flex:1">تجربة: الأسماء والأرقام وهمية، ومحفوظة على جهازك بس.</span><button type="button" class="btn sm" data-act="demoRole">${isAdmin() ? 'شوفه كموظف' : 'ارجع أدمن'}</button><button type="button" class="btn sm" data-act="demoReset">ابدأ من الأول</button>`; }
+function startDemo() { demo = true; DB = demoStore(); subs = [() => {}]; openApp({ uid:'demo', name:'تجربة', email:'demo', role:'admin', status:'active' }); demoBar(); }
+
+// ═══════════════ البداية ═══════════════
+function start() {
+  netShow(); const cfg = window.FIREBASE_CONFIG || {};
+  if (/[?&]demo\b/.test(location.search)) return startDemo(); if (!cfg.apiKey) return gate('setup'); gate('load');
+  if (typeof firebase === 'undefined') return gate('off', 'مكتبة الدخول ما اتحملتش. اتأكد من النت وجرّب تاني.');
+  firebase.initializeApp(cfg); firebase.firestore().enablePersistence({ synchronizeTabs:true }).catch(e => console.warn('persistence', e.code)); firebase.auth().onAuthStateChanged(onUser);
+}
+document.addEventListener('DOMContentLoaded', start);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+</script>
+</body>
+</html>

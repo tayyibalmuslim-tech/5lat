@@ -1,0 +1,79 @@
+rules_version = '2';
+// 🔐 قواعد داش بورد الخلاطات. الصقها كلها في: Firebase Console ← Firestore Database ← Rules ← Publish
+// • أول حساب يتسجل بيبقى الأدمن (مستند meta/app بيتكتب مرة واحدة ومحدش يقدر يغيّره بعدها).
+// • أي حساب بعده بيستنى موافقة الأدمن، وقبلها مش بيشوف أي حاجة.
+// • الموظف: الخلاطات والمشتريات بس. سعر الشراء والسيولة والمساهمين للأدمن بس.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() {
+      return signed()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().status == 'active';
+    }
+    function admin() { return active() && me().role == 'admin'; }
+
+    // ── الحسابات ──
+    match /meta/app {
+      allow get: if signed();
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['admin', 'at'])
+        && request.resource.data.admin == request.auth.uid;
+    }
+    match /meta/settings {
+      allow get: if active();
+      allow write: if admin();
+    }
+    match /users/{uid} {
+      allow get: if signed() && request.auth.uid == uid;
+      allow read: if admin();
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.email == request.auth.token.email
+        && (
+          // أول حساب: لازم يتكتب مع meta/app في نفس اللحظة
+          (!exists(/databases/$(database)/documents/meta/app)
+            && getAfter(/databases/$(database)/documents/meta/app).data.admin == request.auth.uid
+            && request.resource.data.role == 'admin' && request.resource.data.status == 'active')
+          // أي حد بعده: موظف مستني موافقة
+          || (request.resource.data.role == 'staff' && request.resource.data.status == 'pending')
+        );
+      // الأدمن بيوافق أو يوقف غيره بس (مش نفسه، عشان ما يقفلش على روحه)
+      allow update: if admin() && uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['active', 'blocked'];
+    }
+
+    // ── الخلاطات ──
+    match /mixers/{id} {
+      allow read: if active();
+      allow create: if admin()
+        || (active() && request.resource.data.group == 'avail' && request.resource.data.collectedAt == null);
+      // الموظف بيغيّر المتاح والمحجوز بس، ومايقدرش يسجّل تحصيل ولا يلمس اللي اتباع
+      allow update: if admin()
+        || (active()
+          && resource.data.group in ['avail', 'reserved']
+          && request.resource.data.group in ['avail', 'reserved', 'sold']
+          && request.resource.data.collectedAt == null);
+      allow delete: if admin();
+    }
+
+    // ── المشتريات والمصروفات ──
+    match /purchases/{id} {
+      allow read: if active();
+      allow create: if active() && request.resource.data.price is number && request.resource.data.price >= 0;
+      allow update: if admin()
+        || (active() && resource.data.status == 'needed'
+          && request.resource.data.price is number && request.resource.data.price >= 0);
+      allow delete: if admin() || (active() && resource.data.status == 'needed');
+    }
+
+    // ── الفلوس: للأدمن بس ──
+    match /costs/{id}   { allow read, write: if admin(); }   // سعر شراء كل خلاط
+    match /moves/{id}   { allow read, write: if admin(); }   // رأس المال والسحوبات
+    match /finance/{id} { allow read, write: if admin(); }   // المساهمين ونسبهم
+  }
+}
