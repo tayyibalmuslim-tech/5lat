@@ -3,11 +3,11 @@ import { createRequire } from 'node:module'; import { readFileSync } from 'node:
 const { Miniflare, Response } = createRequire(process.cwd() + '/')('miniflare');
 const P = 'mixers-x', { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength:2048 }), jwk = { ...publicKey.export({ format:'jwk' }), kid:'k1', alg:'RS256' };
 const e = o => Buffer.from(JSON.stringify(o)).toString('base64url'), sign = (c = {}, key = privateKey) => { const n = Math.floor(Date.now() / 1000), b = e({ alg:'RS256', kid:'k1' }) + '.' + e({ aud:P, iss:'https://securetoken.google.com/' + P, sub:'u1', iat:n - 5, exp:n + 3600, ...c }); return b + '.' + createSign('RSA-SHA256').update(b).sign(key).toString('base64url'); };
-const Q = { orders:[{ serial:777, referenceID:1, full_name:'طلب عطور', status:'Pending', phone:'01000000000', total_amount:500 }], next:14801912, mode:'', logins:0, posts:0, status:{ u1:'active', u2:'pending' } };
+const Q = { orders:[{ serial:777, referenceID:1, full_name:'طلب عطور', status:'Pending', phone:'01000000000', total_amount:500 }], next:14801912, mode:'', logins:0, posts:0, status:{ u1:'active', u2:'pending', u3:'active', u4:'active' }, perms:{ u3:{ mixers:2, orders:1 }, u4:{ mixers:2 } } };
 async function outbound(req) {
   const u = new URL(req.url), J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers:{ 'Content-Type':'application/json' } });
   if (u.host === 'www.googleapis.com') return J({ keys:[jwk] });
-  if (u.host === 'firestore.googleapis.com') { const id = u.pathname.split('/').pop(); return Q.status[id] ? J({ fields:{ status:{ stringValue:Q.status[id] } } }) : J({}, 404); }
+  if (u.host === 'firestore.googleapis.com') { const id = u.pathname.split('/').pop(); return Q.status[id] ? J({ fields:{ status:{ stringValue:Q.status[id] }, role:{ stringValue:'staff' }, ...(Q.perms[id] ? { perms:{ mapValue:{ fields:Object.fromEntries(Object.entries(Q.perms[id]).map(([k, v]) => [k, { integerValue:String(v) }])) } } } : {}) } }) : J({}, 404); }
   const p = u.pathname.replace('/integration/', ''), b = ['POST', 'PATCH'].includes(req.method) ? await req.json() : null;
   if (p === 'token') { Q.logins++; return b.password === 'pw' ? J({ token:'T' + Q.logins }) : J({ detail:'bad' }, 400); }
   if (req.headers.get('Authorization') !== 'Bearer T' + Q.logins) return J({}, 401);
@@ -25,6 +25,7 @@ const O = { ref:'K-abc-111', name:'كريم', phone:'٠١٢١٢٣٤٥٦٧٨', ci
 r = await (await mf.dispatchFetch('http://w/')).text(); ok('صفحة الحالة جاهزة', r.includes('جاهز'), r);
 ok('من غير دخول بيترفض', (await api('status', {}, '')).s === 401); ok('توكن مزوّر بيترفض', (await api('status', {}, sign({}, generateKeyPairSync('rsa', { modulusLength:2048 }).privateKey))).s === 401); ok('توكن مشروع تاني بيترفض', (await api('status', {}, sign({ aud:'other' }))).s === 401); ok('توكن منتهي بيترفض', (await api('status', {}, sign({ exp:100 }))).s === 401);
 ok('المستني موافقة بيترفض', (await api('status', {}, sign({ sub:'u2' }))).s === 403); r = await api('status'); ok('الموافق عليه بيدخل', r.s === 200 && r.b.ok, r); ok('CORS للموقع بتاعنا بس', r.h.get('access-control-allow-origin') === 'https://tayyibalmuslim-tech.github.io');
+r = await api('ship', O, sign({ sub:'u3' })); ok('اللي من غير صلاحية شحن مايسجّلش شحنة', r.s === 403 && Q.posts === 0, r); ok('ولا يلغي ولا يطبع', (await api('stop', { ref:'x' }, sign({ sub:'u3' }))).s === 403 && (await api('waybills', { refs:[] }, sign({ sub:'u3' }))).s === 403); ok('اللي بيحجز بيشوف المدن', (await api('cities', {}, sign({ sub:'u3' }))).s === 200); ok('الفني مايشوفش المدن', (await api('cities', {}, sign({ sub:'u4' }))).s === 403);
 r = await api('cities'); ok('المدن بأسعارها', r.b.list[1].p === 100 && r.b.extraKg === 4, r.b);
 r = await api('ship', { ...O, phone:'010' }); ok('موبايل غلط بيترفض قبل QP', r.s === 400 && Q.posts === 0, r); r = await api('ship', { ...O, city:'المريخ' }); ok('مدينة مش عند QP بتترفض', r.s === 400 && Q.posts === 0, r);
 r = await api('ship', O); const last = Q.orders.at(-1); ok('الشحنة اتسجلت بتقدير الوزن', r.s === 200 && r.b.serial === '14801912' && r.b.cost === 108, r); ok('رقم المرجع بعيد عن أرقام العطور', last.referenceID > 5000000, last); ok('المدينة اتبعتت بالاسم اللي عند QP', last.city === 'اسكندريه' && last.phone === '01212345678' && last.weight === '3.00', last);
