@@ -66,7 +66,7 @@ service cloud.firestore {
       // كل خانة بصلاحيتها
       allow update: if admin() || (can('mixers', 1)
         && request.resource.data.sold == (request.resource.data.group == 'sold')
-        && (!changed().hasAny(['no', 'name', 'desc', 'faults', 'comps', 'thumb', 'mainPhoto', 'at', 'by'])
+        && (!changed().hasAny(['no', 'name', 'desc', 'pub', 'faults', 'comps', 'thumb', 'mainPhoto', 'at', 'by'])
           || (can('mixers', 2) && resource.data.sold == false)
           || (can('orders', 1) && changed().hasAny(['closed'])))
         && (!changed().hasAny(['stage']) || can('mixers', 2) || can('orders', 1) || can('del', 1))
@@ -92,6 +92,12 @@ service cloud.firestore {
         && (!changed().hasAny(['mpPrice', 'mpBase']) || can('market', 1))
         && active();
       allow delete: if can('del', 1);
+    }
+    // أقل سعر البوت ينزل له في الفصال. البوت حسابه «يشوف» بس
+    match /floors/{id} {
+      allow read: if can('floor', 1);
+      allow create, update: if can('floor', 2) && request.resource.data.min is number && request.resource.data.min > 0;
+      allow delete: if can('floor', 2) || can('del', 1);
     }
     match /costs/{id} {
       allow read: if can('costs', 1);
