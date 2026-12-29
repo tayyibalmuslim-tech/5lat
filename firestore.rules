@@ -71,6 +71,24 @@ service cloud.firestore {
       allow delete: if admin() || (active() && resource.data.status == 'needed');
     }
 
+    // ── القوايم المنسدلة: أي حد شغال يضيف، والتعديل والمسح للأدمن ──
+    match /catalog/{id} {
+      allow read: if active();
+      allow create: if admin() || (active() && request.resource.data.hidden == false);
+      allow update: if admin();
+      allow delete: if admin();
+    }
+
+    // ── صور الخلاطات (متصغّرة ومتخزنة نص) ──
+    match /photos/{id} {
+      allow read: if active();
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['mixerId', 'data', 'at', 'by'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 700000;
+      allow delete: if active();
+    }
+
     // ── الفلوس: للأدمن بس ──
     match /costs/{id}   { allow read, write: if admin(); }   // سعر شراء كل خلاط
     match /moves/{id}   { allow read, write: if admin(); }   // رأس المال والسحوبات
