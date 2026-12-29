@@ -1,6 +1,6 @@
 // 📲 بيفتح التطبيق من غير نت. لو غيّرت أي ملف من SHELL زوّد رقم VERSION.
 // بيمسح النسخ القديمة بتاعته هو بس، لأن فيه تطبيقات تانية على نفس الدومين.
-const PRE = '5lat-', VERSION = PRE + 'v1';
+const PRE = '5lat-', VERSION = PRE + 'v2';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
