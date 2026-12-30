@@ -909,7 +909,7 @@ VIEW.chats = () => {
   if (!BOT.at) setTimeout(botLoad, 0);
   const mx = id => S.mixers[id] ? mName(S.mixers[id]) : '', opts = v => ['<option value="">اختار الخلاط</option>', ...mixersSorted().filter(m => m.group === 'avail' || m.id === v).map(m => `<option value="${m.id}"${m.id === v ? ' selected' : ''}>${esc(mName(m))}</option>`)].join('');
   const dead = a => a.mixer && Date.now() - a.at < 3 * 864e5 && (!S.mixers[a.mixer] || S.mixers[a.mixer].stage !== 'ready'), ads = BOT.ads.filter(a => !a.mixer || dead(a));
-  return `<div class="bar"><h2>المحادثات</h2><button type="button" class="btn sm" data-act="botReload">حدّث</button><button type="button" class="btn main sm" data-act="mpAsk">رد على ماركت بليس</button></div>
+  return `<div class="bar"><h2>المحادثات</h2><button type="button" class="btn sm" data-act="botReload">حدّث</button><button type="button" class="btn main sm" data-act="mpAsk">رد سريع</button></div>
     ${BOT.err ? `<div class="warn bad">${esc(BOT.err)}</div>` : ''}
     ${BOT.reqs.length ? `<section><h3>طلبات جمعها البوت</h3>${BOT.reqs.map(q => `<div class="acc" data-req="${q.id}"><div class="hd"><div><h3>${esc(q.mname)} <span class="muted">#${q.no}</span></h3><div class="small">${esc(q.name)}، <a class="ltr" href="tel:${esc(q.phone)}">${esc(q.phone)}</a></div><div class="small muted">${q.via === 'ship' ? `شحن ${esc(q.city)}: ${esc(q.address)}` : `استلام: ${esc(q.at_txt)}`}</div></div><span class="n">${cash(q.price + (q.ship || 0))}</span></div>${S.mixers[q.mixer] && S.mixers[q.mixer].group === 'avail' ? '' : '<div class="warn bad">الخلاط ده مش متاح دلوقتي.</div>'}${q.via === 'ship' && q.ship == null ? '<div class="warn">سعر الشحن لسه مش متحدد.</div>' : ''}<div class="acts">${S.mixers[q.mixer] && S.mixers[q.mixer].group === 'avail' ? `<button type="button" class="btn main sm" data-act="reqOk" data-id="${q.id}" style="flex:none">احجزه للعميل</button>` : ''}<button type="button" class="btn sm" data-act="chat" data-id="${esc(q.conv)}">افتح الشات</button><button type="button" class="btn sm bad" data-act="reqNo" data-id="${q.id}">اقفل الطلب</button></div></div>`).join('')}</section>` : ''}
     ${ads.length ? `<section><h3>إعلانات محتاجة تتربط</h3>${ads.map(a => `<div class="acc"><b>${esc(a.title || 'إعلان ' + a.ad_id)}</b><div class="small muted">جه منه ${a.n} ${a.n === 1 ? 'عميل' : 'مرة'}</div>${dead(a) ? `<div class="warn">الخلاط بتاعه ${S.mixers[a.mixer] ? mpWhy(S.mixers[a.mixer]) : 'اتباع'}. وقّف الإعلان من فيسبوك، أو اربطه بخلاط تاني.</div>` : ''}<label for="ad${esc(a.ad_id)}">الإعلان ده عن أنهي خلاط؟</label><select id="ad${esc(a.ad_id)}" data-ad="${esc(a.ad_id)}">${opts(a.mixer)}</select></div>`).join('')}</section>` : ''}
@@ -939,10 +939,57 @@ function openChat(id) {
       else await bot('set', { id, ...(v === 'clear' ? { clear:true } : { pause:v === 'pause' }) });
       await chatLoad(id); }); });
 }
-async function mpAsk() {
-  const l = mixersSorted().filter(m => m.group === 'avail'), d = await ask({ title:'رسالة من ماركت بليس', ok:'اكتبلي رد', body:`<p class="small muted">البوت مش بيقدر يدخل على ماركت بليس. الصق رسالة العميل، وهيكتبلك الرد تنسخه.</p>${sel('mixer', 'الإعلان بتاع أنهي خلاط؟', [['', 'مش عارف'], ...l.map(m => [m.id, mName(m)])], '')}${inp('name', 'اسم العميل (اختياري)', '', 'maxlength="60"')}<label for="i_text">رسالة العميل</label><textarea id="i_text" name="text" style="min-height:110px" maxlength="2000"></textarea>`, check(v) { if (!v.text) return 'الصق رسالة العميل.'; } });
-  if (d) botDo(async () => { const x = await bot('ask', d); await botLoad(); openChat(x.id); });
+// ⚡ الرد السريع: بيقرا الرسالة المنسوخة، يكتب الرد، وينسخه. النسخ من ماسنجر واللصق فيه بإيد صاحب الحساب
+let QK = null; const qkSame = (a, b) => !!b && String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim();
+// اللي بيتبعت لوحده: كلام عربي شبه رسالة عميل بس. أي حاجة تانية في الحافظة (باسورد، كود، لينك) بتفضل مكانها
+const qkSafe = t => t.length <= 600 && /[\u0600-\u06FF]{2}/.test(t) && !/https?:|www\.|\S@\S/.test(t) && !/(كود|رمز|باسورد|كلم[ةه] (ال)?(سر|مرور)|otp|code|passw)/i.test(t);
+function mpAsk() {
+  QK = { id:'', name:'', mixer:'', inn:'', out:'', at:0, need:'', pics:'', note:'', busy:false };
+  ask({ title:'رد سريع لماركت بليس', ok:'', body:'<div id="qk"></div>' }).then(() => { QK = null; botLoad(); }); drawQk();
+  const d = $('#qk').closest('dialog');
+  d.addEventListener('change', e => { if (e.target.id === 'qkm') { QK.mixer = e.target.value; QK.at = Date.now(); if (QK.id) botDo(() => bot('set', { id:QK.id, mixer:QK.mixer })); drawQk(); } if (e.target.id === 'qkn') QK.name = e.target.value.trim(); if (e.target.id === 'qka') { LS.set('qkAuto', e.target.checked ? 1 : 0); if (e.target.checked) navigator.clipboard && navigator.clipboard.readText().catch(() => toast('المتصفح مش سامح بقراية النسخ. استخدم الزرار أو الصق بإيدك.', true)); drawQk(); } });
+  d.addEventListener('click', e => { const k = e.target.closest('[data-q]'); if (!k) return; const v = k.dataset.q;
+    if (v === 'who') { const c = BOT.list.find(x => x.id === k.dataset.id); Object.assign(QK, { id:c ? c.id : '', name:c ? c.name : '', mixer:c ? c.mixer || '' : '', inn:'', out:'', need:'', pics:'', note:'', at:Date.now() }); drawQk(); }
+    else if (v === 'go') qkGo(false); else if (v === 'copy') { copyField($('#qko')); QK.note = ''; } else if (v === 'chat') { const id = QK.id; d.close(); setTimeout(() => openChat(id), 0); } });
 }
+function drawQk() {
+  const b = $('#qk'), q = QK; if (!b || !q) return; const l = BOT.list.filter(c => c.ch === 'mp').slice(0, 8), auto = LS.get('qkAuto', 0), m = S.mixers[q.mixer], old = $('#qkt'), typed = old ? old.value : '';
+  b.innerHTML = `<div class="chips" role="group" aria-label="العميل"><button type="button" data-q="who" aria-pressed="${!q.id}">+ عميل جديد</button>${l.map(c => `<button type="button" data-q="who" data-id="${esc(c.id)}" aria-pressed="${c.id === q.id}">${esc(c.name || 'عميل')}${S.mixers[c.mixer] ? ` <span class="muted">#${S.mixers[c.mixer].no}</span>` : ''}</button>`).join('')}</div>
+    ${q.id ? '' : `<label for="qkn">اسم العميل</label><input id="qkn" value="${esc(q.name)}" maxlength="60" autocomplete="off" placeholder="عشان تلاقيه في المرة الجاية">`}
+    <label for="qkm">الإعلان بتاع أنهي خلاط؟</label><select id="qkm"><option value="">مش عارف</option>${mixersSorted().filter(x => x.group === 'avail' || x.id === q.mixer).map(x => `<option value="${x.id}"${x.id === q.mixer ? ' selected' : ''}>${esc(mName(x))}</option>`).join('')}</select>
+    <button type="button" class="btn main" data-q="go" style="width:100%;margin-top:14px;min-height:56px"${q.busy ? ' disabled' : ''}>${q.busy ? 'البوت بيكتب الرد…' : 'رد على الرسالة المنسوخة'}</button>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="qka"${auto ? ' checked' : ''}>خلّيه يدوس الزرار لوحده أول ما أرجع للتطبيق</label>
+    ${auto ? `<p class="hint">${q.id || q.mixer ? `أي رسالة تنسخها دلوقتي هتتحسب على: <b>${esc(q.name || 'عميل جديد')}${m ? '، ' + esc(mName(m)) : ''}</b>. لو هترد على حد تاني اختاره الأول.` : 'اختار العميل أو الخلاط الأول، عشان الرد يطلع صح.'}</p>` : ''}
+    ${q.note ? `<div class="warn">${esc(q.note)}</div>` : ''}
+    ${q.out ? `<div class="blk pg"><h3>${q.copied ? 'الرد اتنسخ ✅ ارجع الصقه' : 'الرد جاهز'}</h3><p class="small muted">على: ${esc(q.inn)}</p><textarea id="qko" readonly style="min-height:130px" aria-label="رد البوت">${esc(q.out)}</textarea>${q.pics ? `<p class="hint">ابعت معاه صور: ${esc(q.pics)}</p>` : ''}${q.need ? `<div class="warn">${esc(q.need)}</div>` : ''}<div class="acts"><button type="button" class="btn${q.copied ? '' : ' main'}" data-q="copy">انسخ الرد</button><button type="button" class="btn sm" data-q="chat">افتح الشات</button></div></div>` : ''}
+    <details${q.paste ? ' open' : ''}><summary class="small">الصق الرسالة بإيدك</summary><textarea id="qkt" maxlength="2000" aria-label="رسالة العميل"></textarea></details>`;
+  $('#qkt').value = typed;
+}
+async function qkGo(auto) {
+  const q = QK; if (!q || q.busy || BOT.busy) return; const box = $('#qkt'), hand = box ? box.value.trim() : ''; let t = auto ? '' : hand;
+  if (!t) { try { t = (await navigator.clipboard.readText()).trim(); } catch (e) { if (!auto) { q.paste = true; q.note = 'المتصفح مش سامح بقراية النسخ. الصق الرسالة تحت واضغط الزرار.'; drawQk(); $('#qkt').focus(); } return; } }
+  if (QK !== q || q.busy) return;
+  if (!t || qkSame(t, q.out)) { if (!auto) toast('انسخ رسالة العميل الأول.', true); return; } if (qkSame(t, q.inn)) { if (!auto) toast('الرسالة دي اترد عليها. انسخ الجديدة.', true); return; }
+  if (auto && (!qkSafe(t) || !(q.id || q.mixer) || Date.now() - q.at > 10 * 6e4)) { q.note = !(q.id || q.mixer) ? 'اختار العميل أو الخلاط، وبعدها اضغط الزرار.' : Date.now() - q.at > 10 * 6e4 ? 'عدّى وقت على آخر رد. اختار العميل من فوق عشان الرد ما يروحش لحد تاني.' : 'اللي منسوخ مش باين إنه رسالة عميل. لو هو، اضغط الزرار.'; return drawQk(); }
+  if (t.length > 2000) return toast('الرسالة طويلة قوي.', true);
+  Object.assign(q, { busy:true, note:'', out:'', need:'', pics:'', copied:false }); drawQk();
+  await botDo(async () => {
+    try {
+      const x = await bot('ask', q.id ? { id:q.id, text:t } : { mixer:q.mixer, name:q.name, text:t }); q.id = x.id; q.inn = t; q.at = Date.now(); if (box) box.value = ''; const n = $('#qkt'); if (n) n.value = '';
+      const { c } = await bot('chat', { id:x.id }), d = c.draft; q.mixer = c.mixer || q.mixer; if (d && d.mixer) q.mixer = d.mixer; q.name = c.name || q.name;
+      if (!d || !d.out.length) { q.note = (d && d.needs) || 'الرسالة دي مش محتاجة رد.'; if (d) await bot('drop', { id:x.id }); }
+      else {
+        q.out = draftText(d); q.pics = [...new Set(d.out.filter(y => y.no).map(y => 'رقم ' + y.no))].join('، '); q.need = d.needs && !/^📝/.test(d.needs) ? d.needs : ''; if (!q.out) q.out = 'اتفضل يا فندم الصور 👇';
+        try { await navigator.clipboard.writeText(q.out); q.copied = true; } catch (e) { q.copied = false; }
+        await bot('send', { id:x.id, at:d.at });
+      }
+      const l = await bot('list'); Object.assign(BOT, l);
+    } finally { q.busy = false; if (QK === q) drawQk(); }
+  });
+  if (q.busy) { q.busy = false; if (QK === q) drawQk(); }
+}
+const qkBack = () => { if (QK && !document.hidden && !locked && LS.get('qkAuto', 0)) setTimeout(() => { if (QK && document.hasFocus()) qkGo(true); }, 300); };
+addEventListener('focus', qkBack); document.addEventListener('visibilitychange', qkBack);
 // الحجز بنفس فورم التطبيق، والبيانات جاية جاهزة من البوت
 async function reqOk(id) {
   const q = BOT.reqs.find(x => x.id === Number(id)), m = q && S.mixers[q.mixer]; if (!m || m.group !== 'avail') return toast('الخلاط ده مش متاح دلوقتي.', true); const own = q.via !== 'ship', cs = [...GOVS].find(c => norm(c).replace(/^ال/, '') === norm(q.city || 'القاهرة').replace(/^ال/, ''));
